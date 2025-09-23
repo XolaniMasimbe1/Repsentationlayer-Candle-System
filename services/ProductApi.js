@@ -28,6 +28,61 @@
 import API_CONFIG from './config';
 
 class ProductApi {
+  // Build product image URL
+  getImageUrl(productNumber) {
+    return `${API_CONFIG.BASE_URL}/product/image/${productNumber}`;
+  }
+
+  // Upload/replace product image (expects a local file URI)
+  async uploadImage(productNumber, fileUri, mimeType = 'image/jpeg') {
+    try {
+      const formData = new FormData();
+      formData.append('image', {
+        uri: fileUri,
+        // name is required on Android; keep a stable default
+        name: `product_${productNumber}.jpg`,
+        type: mimeType,
+      });
+
+      const response = await fetch(`${API_CONFIG.BASE_URL}/product/upload-image/${productNumber}`, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `HTTP error! status: ${response.status}`);
+      }
+
+      return await response.text();
+    } catch (error) {
+      console.error('Product API Error - uploadImage:', error);
+      throw new Error('Failed to upload image');
+    }
+  }
+
+  // Delete product image
+  async deleteImage(productNumber) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/product/image/${productNumber}`, {
+        method: 'DELETE',
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `HTTP error! status: ${response.status}`);
+      }
+      return await response.text();
+    } catch (error) {
+      console.error('Product API Error - deleteImage:', error);
+      throw new Error('Failed to delete image');
+    }
+  }
   // Create a new product
   async create(productData) {
     try {
@@ -112,9 +167,9 @@ class ProductApi {
       // Transform products to include default image and rating
       return products.map(product => ({
         ...product,
-        image: 'https://images.pexels.com/photos/1123262/pexels-photo-1123262.jpeg?auto=compress&cs=tinysrgb&w=400',
+        image: this.getImageUrl(product.productNumber),
         rating: 4.5,
-        inCart: false
+        inCart: false,
       }));
     } catch (error) {
       console.error('Product API Error - getAll:', error);
@@ -132,7 +187,7 @@ class ProductApi {
       const product = await response.json();
       return {
         ...product,
-        image: 'https://images.pexels.com/photos/1123262/pexels-photo-1123262.jpeg?auto=compress&cs=tinysrgb&w=400',
+        image: this.getImageUrl(productNumber),
         rating: 4.5
       };
     } catch (error) {
