@@ -81,17 +81,14 @@ export default function HomeScreen() {
   }, [searchQuery, products]);
 
   const handleAddToCart = (product) => {
-    addToCart({
-      ...product,
-      image: 'https://images.pexels.com/photos/1123262/pexels-photo-1123262.jpeg?auto=compress&cs=tinysrgb&w=400'
-    });
+    addToCart(product);
     Alert.alert('Success', `${product.name} added to cart`);
   };
 
   const renderProductCard = (product) => (
     <View key={product.productNumber} style={styles.productCard}>
       <Image 
-        source={{ uri: 'https://images.pexels.com/photos/1123262/pexels-photo-1123262.jpeg?auto=compress&cs=tinysrgb&w=400' }} 
+        source={{ uri: product.image }} 
         style={styles.productImage} 
       />
       <View style={styles.productInfo}>

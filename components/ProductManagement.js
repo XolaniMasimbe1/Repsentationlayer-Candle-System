@@ -10,6 +10,7 @@ import {
   Alert,
   ActivityIndicator,
   SafeAreaView,
+  Image,
 } from 'react-native';
 import { 
   Plus, 
@@ -27,6 +28,7 @@ import {
   Ruler
 } from 'lucide-react-native';
 import { ProductApi, ManufactureApi } from '../services';
+import * as ImagePicker from 'expo-image-picker';
 
 export default function ProductManagement() {
   const [products, setProducts] = useState([]);
@@ -42,7 +44,8 @@ export default function ProductManagement() {
     scent: '',
     color: '',
     size: '',
-    manufacturerId: ''
+    manufacturerId: '',
+    imageUri: ''
   });
 
   useEffect(() => {
@@ -94,6 +97,16 @@ export default function ProductManagement() {
       };
 
       const newProduct = await ProductApi.create(productData);
+
+      // If image selected, upload after product creation
+      if (formData.imageUri) {
+        try {
+          await ProductApi.uploadImage(newProduct.productNumber, formData.imageUri);
+        } catch (e) {
+          console.warn('Image upload failed:', e?.message);
+        }
+      }
+
       setProducts(prev => [...prev, newProduct]);
       setShowAddModal(false);
       resetForm();
@@ -128,6 +141,15 @@ export default function ProductManagement() {
       };
 
       const result = await ProductApi.update(updatedProduct);
+
+      // If a new image selected, upload it
+      if (formData.imageUri) {
+        try {
+          await ProductApi.uploadImage(result.productNumber, formData.imageUri);
+        } catch (e) {
+          console.warn('Image upload failed:', e?.message);
+        }
+      }
       setProducts(prev => prev.map(p => p.productNumber === editingProduct.productNumber ? result : p));
       setEditingProduct(null);
       setShowAddModal(false);
@@ -169,7 +191,8 @@ export default function ProductManagement() {
       scent: '',
       color: '',
       size: '',
-      manufacturerId: ''
+      manufacturerId: '',
+      imageUri: ''
     });
   };
 
@@ -182,9 +205,27 @@ export default function ProductManagement() {
       scent: product.scent || '',
       color: product.color || '',
       size: product.size || '',
-      manufacturerId: product.manufacturer?.manufacturerNumber?.toString() || ''
+      manufacturerId: product.manufacturer?.manufacturerNumber?.toString() || '',
+      imageUri: ''
     });
     setShowAddModal(true);
+  };
+  const handlePickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission required', 'We need access to your photos to select an image.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+      allowsEditing: true,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      setFormData({ ...formData, imageUri: result.assets[0].uri });
+    }
   };
 
   const closeModal = () => {
@@ -325,6 +366,40 @@ export default function ProductManagement() {
           </View>
 
           <ScrollView style={styles.modalContent}>
+            {/* Image Picker */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Product Image</Text>
+              <TouchableOpacity style={styles.imagePickerButton} onPress={handlePickImage}>
+                <Text style={styles.imagePickerText}>{formData.imageUri ? 'Change Image' : 'Select Image'}</Text>
+              </TouchableOpacity>
+              {formData.imageUri ? (
+                <Text style={styles.selectedImageText} numberOfLines={1}>{formData.imageUri}</Text>
+              ) : null}
+              {editingProduct ? (
+                <View style={styles.currentImageRow}>
+                  <Text style={styles.currentImageLabel}>Current Image</Text>
+                  <View style={styles.currentImageActions}>
+                    <Image
+                      source={{ uri: ProductApi.getImageUrl(editingProduct.productNumber) }}
+                      style={styles.currentImageThumb}
+                    />
+                    <TouchableOpacity
+                      style={styles.deleteImageButton}
+                      onPress={async () => {
+                        try {
+                          await ProductApi.deleteImage(editingProduct.productNumber);
+                          Alert.alert('Success', 'Product image deleted');
+                        } catch (e) {
+                          Alert.alert('Error', e?.message || 'Failed to delete image');
+                        }
+                      }}
+                    >
+                      <Text style={styles.deleteImageText}>Delete Image</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : null}
+            </View>
             {/* Product Name */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Product Name *</Text>
@@ -635,6 +710,53 @@ const styles = StyleSheet.create({
   modalContent: {
     flex: 1,
     padding: 20,
+  },
+  imagePickerButton: {
+    backgroundColor: '#F3F4F6',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  imagePickerText: {
+    color: '#1F2937',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  selectedImageText: {
+    marginTop: 8,
+    fontSize: 12,
+    color: '#6B7280',
+  },
+  currentImageRow: {
+    marginTop: 12,
+  },
+  currentImageLabel: {
+    fontSize: 14,
+    color: '#374151',
+    fontWeight: '600',
+  },
+  currentImageActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 8,
+  },
+  currentImageThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 8,
+    backgroundColor: '#E5E7EB',
+  },
+  deleteImageButton: {
+    backgroundColor: '#FEE2E2',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  deleteImageText: {
+    color: '#B91C1C',
+    fontWeight: '600',
   },
   inputGroup: {
     marginBottom: 16,
