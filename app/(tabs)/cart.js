@@ -39,10 +39,15 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  FlatList,
 } from 'react-native';
-import { Minus, Plus, Trash2, ShoppingBag, CreditCard, FileText, Check, AlertCircle } from 'lucide-react-native';
+import { Minus, Plus, Trash2, ShoppingBag, CreditCard, FileText, Check, AlertCircle, User, Calendar, Lock, Building, ChevronDown } from 'lucide-react-native';
 import { useCart } from '@/context/CartContext';
 import { RetailStoreApi, OrderApi, PaymentApi, PaymentMethodApi, InvoiceApi, DeliveryApi } from '../../services';
+import { InputFormatter } from '../../services/validation';
+import { getBankOptions, getBankDisplayName } from '../../services/enums';
+import { router } from 'expo-router';
+import PaymentForm from '../../components/PaymentForm';
 
 export default function CartScreen() {
   const { 
@@ -54,7 +59,8 @@ export default function CartScreen() {
     createOrder,
     loading: orderLoading,
     store,
-    setStoreInfo
+    setStoreInfo,
+    user
   } = useCart();
   
   // Debug logging for store state
@@ -117,6 +123,9 @@ export default function CartScreen() {
 
   const [showCheckout, setShowCheckout] = useState(false);
   const [paymentMethodType, setPaymentMethodType] = useState('CASH');
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [cardDetails, setCardDetails] = useState(null);
+  const [showBankDropdown, setShowBankDropdown] = useState(false);
 
   const removeItem = (productNumber) => {
     removeFromCart(productNumber);
@@ -128,7 +137,96 @@ export default function CartScreen() {
     return subtotal + shipping;
   };
 
+  const createOrderWithPayment = async (paymentMethodType, cardDetails = null) => {
+    try {
+      console.log('Creating order with payment method:', paymentMethodType);
+      
+      // Prepare order data
+      const orderData = {
+        orderStatus: 'Pending',
+        retailStore: store,
+        orderItems: cartItems.map(item => ({
+          product: {
+            productNumber: item.productNumber,
+            productName: item.name,
+            unitPrice: item.price
+          },
+          quantity: item.quantity,
+          unitPrice: item.price
+        })),
+        totalAmount: calculateTotal(),
+        paymentType: paymentMethodType
+      };
+
+      // If credit card payment, include card details
+      if (paymentMethodType === 'CREDIT_CARD' && cardDetails) {
+        orderData.cardDetails = cardDetails;
+      }
+
+      console.log('Order data prepared:', orderData);
+      
+      // Create the complete order
+      const createdOrder = await OrderApi.createCompleteOrder(orderData);
+      console.log('Order created successfully:', createdOrder);
+      
+      return createdOrder;
+    } catch (error) {
+      console.error('Error creating order:', error);
+      throw error;
+    }
+  };
+
+  const handlePaymentSubmit = async (paymentData) => {
+    setLoading(true);
+    try {
+      console.log('Processing payment with card details:', paymentData);
+      
+      // Store card details for order creation
+      setCardDetails(paymentData);
+      
+      // Create order with card payment
+      const createdOrder = await createOrderWithPayment('CREDIT_CARD', paymentData);
+      
+      // Close payment form
+      setShowPaymentForm(false);
+      setShowCheckout(false);
+      
+      // Clear cart
+      clearCart();
+      
+      Alert.alert(
+        'Payment Successful!',
+        `Your payment of R${paymentData.totalAmount} has been processed successfully.\n\nOrder Number: ${createdOrder.orderNumber}\nStatus: ${createdOrder.orderStatus}`,
+        [
+          {
+            text: 'OK',
+            onPress: () => {
+              // Navigate to orders or home
+              router.replace('/(tabs)/orders');
+            }
+          }
+        ]
+      );
+    } catch (error) {
+      console.error('Payment processing error:', error);
+      Alert.alert(
+        'Payment Failed',
+        error.message || 'There was an error processing your payment. Please try again.',
+        [{ text: 'OK' }]
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleConfirmOrder = async () => {
+    // Check if user is logged in first
+    if (!user) {
+      // Directly redirect to login page
+      router.push('/auth/login');
+      return;
+    }
+
     if (!store) {
       Alert.alert(
         'Store Information Required',
@@ -138,8 +236,13 @@ export default function CartScreen() {
       return;
     }
 
+    // For all payment methods, proceed with order creation
     try {
-      const createdOrder = await createOrder(paymentMethodType);
+      const orderCardDetails = paymentMethodType === 'CREDIT_CARD' ? cardDetails : null;
+      const createdOrder = await createOrderWithPayment(paymentMethodType, orderCardDetails);
+      
+      // Clear cart
+      clearCart();
       
       Alert.alert(
         'Order Confirmed!',
@@ -149,6 +252,8 @@ export default function CartScreen() {
             text: 'OK',
             onPress: () => {
               setShowCheckout(false);
+              // Navigate to orders
+              router.replace('/(tabs)/orders');
             }
           }
         ]
@@ -192,6 +297,7 @@ export default function CartScreen() {
       </TouchableOpacity>
     </View>
   );
+
 
   if (cartItems.length === 0) {
     return (
@@ -271,9 +377,19 @@ export default function CartScreen() {
       <View style={styles.checkoutContainer}>
         <TouchableOpacity 
           style={styles.checkoutButton}
-          onPress={() => setShowCheckout(true)}
+          onPress={() => {
+            if (!user) {
+              // If not logged in, go to login page
+              router.push('/auth/login');
+            } else {
+              // If logged in, open checkout modal
+              setShowCheckout(true);
+            }
+          }}
         >
-          <Text style={styles.checkoutText}>Confirm Order</Text>
+          <Text style={styles.checkoutText}>
+            {user ? 'Complete Order' : 'Sign In to Complete Order'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -382,6 +498,142 @@ export default function CartScreen() {
             </View>
           </View>
 
+          {/* Card Details - Only show when Credit Card is selected */}
+          {paymentMethodType === 'CREDIT_CARD' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Card Details</Text>
+              
+              {/* Card Number */}
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Card Number *</Text>
+                <View style={styles.inputContainer}>
+                  <CreditCard size={20} color="#6B7280" />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="1234 5678 9012 3456"
+                    value={cardDetails?.cardNumber || ''}
+                    onChangeText={(text) => {
+                      const formatted = InputFormatter.formatCardNumber(text);
+                      setCardDetails(prev => ({ ...prev, cardNumber: formatted }));
+                    }}
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="numeric"
+                    maxLength={19}
+                  />
+                </View>
+              </View>
+
+              {/* Name on Card */}
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Name on Card *</Text>
+                <View style={styles.inputContainer}>
+                  <User size={20} color="#6B7280" />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter name as it appears on card"
+                    value={cardDetails?.nameOnCard || ''}
+                    onChangeText={(text) => {
+                      setCardDetails(prev => ({ ...prev, nameOnCard: text }));
+                    }}
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="words"
+                  />
+                </View>
+              </View>
+
+              {/* Expiry Date and CVV */}
+              <View style={styles.row}>
+                <View style={styles.halfWidth}>
+                  <Text style={styles.inputLabel}>Expiry Date *</Text>
+                  <View style={styles.inputContainer}>
+                    <Calendar size={20} color="#6B7280" />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="MM/YY"
+                      value={cardDetails?.expiryDate || ''}
+                      onChangeText={(text) => {
+                        const formatted = InputFormatter.formatExpiryDate(text);
+                        setCardDetails(prev => ({ ...prev, expiryDate: formatted }));
+                      }}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="numeric"
+                      maxLength={5}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.halfWidth}>
+                  <Text style={styles.inputLabel}>CVV *</Text>
+                  <View style={styles.inputContainer}>
+                    <Lock size={20} color="#6B7280" />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="123"
+                      value={cardDetails?.cvv || ''}
+                      onChangeText={(text) => {
+                        const formatted = InputFormatter.formatCvv(text);
+                        setCardDetails(prev => ({ ...prev, cvv: formatted }));
+                      }}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="numeric"
+                      maxLength={3}
+                      secureTextEntry
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {/* Bank Selection */}
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Bank *</Text>
+                <View style={styles.dropdownContainer}>
+                  <TouchableOpacity
+                    style={styles.dropdownButton}
+                    onPress={() => setShowBankDropdown(!showBankDropdown)}
+                  >
+                    <View style={styles.dropdownButtonContent}>
+                      <Building size={20} color="#6B7280" />
+                      <Text style={styles.dropdownButtonText}>
+                        {cardDetails?.bank ? getBankDisplayName(cardDetails.bank) : 'Select Bank'}
+                      </Text>
+                    </View>
+                    <ChevronDown size={20} color="#6B7280" />
+                  </TouchableOpacity>
+                  
+                  {showBankDropdown && (
+                    <View style={styles.dropdownList}>
+                      <FlatList
+                        data={getBankOptions()}
+                        keyExtractor={(item) => item.value}
+                        showsVerticalScrollIndicator={true}
+                        style={styles.dropdownScrollView}
+                        renderItem={({ item }) => (
+                          <TouchableOpacity
+                            style={[
+                              styles.dropdownItem,
+                              cardDetails?.bank === item.value && styles.selectedDropdownItem
+                            ]}
+                            onPress={() => {
+                              setCardDetails(prev => ({ ...prev, bank: item.value }));
+                              setShowBankDropdown(false);
+                            }}
+                          >
+                            <Text style={[
+                              styles.dropdownItemText,
+                              cardDetails?.bank === item.value && styles.selectedDropdownItemText
+                            ]}>
+                              {item.label}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      />
+                    </View>
+                  )}
+                </View>
+              </View>
+            </View>
+          )}
+
           {/* Order Processing Info */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>What Happens Next?</Text>
@@ -431,6 +683,20 @@ export default function CartScreen() {
           )}
         </View>
       </SafeAreaView>
+    </Modal>
+
+    {/* Payment Form Modal */}
+    <Modal
+      visible={showPaymentForm}
+      animationType="slide"
+      presentationStyle="pageSheet"
+    >
+      <PaymentForm
+        totalAmount={calculateTotal()}
+        onPaymentSubmit={handlePaymentSubmit}
+        onCancel={() => setShowPaymentForm(false)}
+        loading={orderLoading}
+      />
     </Modal>
     </>
   );
@@ -634,6 +900,36 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#6B7280',
     textAlign: 'center',
+  },
+  loginRequired: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  loginRequiredTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  loginRequiredSubtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  loginButton: {
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  loginButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
   modalContainer: {
     flex: 1,
@@ -850,5 +1146,98 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: 'bold',
+  },
+  // Card input styles
+  inputGroup: {
+    marginBottom: 16,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 6,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    color: '#1F2937',
+  },
+  row: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  halfWidth: {
+    flex: 1,
+  },
+  dropdownContainer: {
+    position: 'relative',
+  },
+  dropdownButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  dropdownButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  dropdownButtonText: {
+    fontSize: 16,
+    color: '#1F2937',
+  },
+  dropdownList: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+    marginTop: 4,
+    zIndex: 1000,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  dropdownScrollView: {
+    maxHeight: 200,
+  },
+  dropdownItem: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  selectedDropdownItem: {
+    backgroundColor: '#FEF3C7',
+  },
+  dropdownItemText: {
+    fontSize: 16,
+    color: '#374151',
+  },
+  selectedDropdownItemText: {
+    color: '#92400E',
+    fontWeight: '600',
   },
 });

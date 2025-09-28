@@ -26,6 +26,7 @@
  * - https://www.baeldung.com/rest-api-error-handling-best-practices
  */
 import API_CONFIG from './config';
+import { Province, getProvinceDisplayName, getProvinceOptions } from './enums';
 
 class RetailStoreApi {
   // Create a new retail store
@@ -122,7 +123,28 @@ class RetailStoreApi {
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      return await response.json();
+      const stores = await response.json();
+      
+      // Transform stores to include display names and enhanced data
+      return stores.map(store => ({
+        ...store,
+        address: store.address ? {
+          ...store.address,
+          provinceDisplayName: getProvinceDisplayName(store.address.province),
+          fullAddress: this.formatFullAddress(store.address),
+        } : null,
+        contacts: store.contacts ? store.contacts.map(contact => ({
+          ...contact,
+          fullName: `${contact.firstName} ${contact.lastName}`,
+          createdAtFormatted: contact.createdAt ? 
+            new Date(contact.createdAt).toLocaleDateString() : null,
+          updatedAtFormatted: contact.updatedAt ? 
+            new Date(contact.updatedAt).toLocaleDateString() : null,
+        })) : [],
+        contactCount: store.contacts ? store.contacts.length : 0,
+        hasAddress: !!store.address,
+        hasContacts: store.contacts && store.contacts.length > 0,
+      }));
     } catch (error) {
       console.error('RetailStore API Error - getAll:', error);
       throw new Error('Failed to fetch retail stores');
@@ -172,6 +194,143 @@ class RetailStoreApi {
     } catch (error) {
       console.error('RetailStore API Error - login:', error);
       throw new Error(error.message || 'Login failed');
+    }
+  }
+
+  // Format full address string
+  formatFullAddress(address) {
+    if (!address) return '';
+    
+    const parts = [
+      address.streetNumber,
+      address.streetName,
+      address.suburb,
+      address.city,
+      address.province,
+      address.postalCode,
+      address.country
+    ].filter(part => part && part.trim() !== '');
+    
+    return parts.join(', ');
+  }
+
+  // Get province options for UI
+  getProvinceOptions() {
+    return getProvinceOptions();
+  }
+
+  // Validate store data
+  validateStoreData(storeData) {
+    const errors = [];
+    
+    if (!storeData.storeName || storeData.storeName.trim() === '') {
+      errors.push('Store name is required');
+    }
+    
+    if (!storeData.storeEmail || storeData.storeEmail.trim() === '') {
+      errors.push('Store email is required');
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(storeData.storeEmail)) {
+      errors.push('Invalid email format');
+    }
+    
+    if (!storeData.passwordHash || storeData.passwordHash.trim() === '') {
+      errors.push('Password is required');
+    }
+    
+    // Validate address if provided
+    if (storeData.address) {
+      if (!storeData.address.streetNumber || storeData.address.streetNumber.trim() === '') {
+        errors.push('Street number is required');
+      }
+      
+      if (!storeData.address.streetName || storeData.address.streetName.trim() === '') {
+        errors.push('Street name is required');
+      }
+      
+      if (!storeData.address.city || storeData.address.city.trim() === '') {
+        errors.push('City is required');
+      }
+      
+      if (!storeData.address.province || storeData.address.province.trim() === '') {
+        errors.push('Province is required');
+      } else if (!Object.values(Province).includes(storeData.address.province)) {
+        errors.push('Invalid province');
+      }
+      
+      if (!storeData.address.postalCode || storeData.address.postalCode.trim() === '') {
+        errors.push('Postal code is required');
+      }
+    }
+    
+    // Validate contacts if provided
+    if (storeData.contacts && storeData.contacts.length > 0) {
+      storeData.contacts.forEach((contact, index) => {
+        if (!contact.firstName || contact.firstName.trim() === '') {
+          errors.push(`Contact ${index + 1}: First name is required`);
+        }
+        
+        if (!contact.lastName || contact.lastName.trim() === '') {
+          errors.push(`Contact ${index + 1}: Last name is required`);
+        }
+        
+        if (!contact.email || contact.email.trim() === '') {
+          errors.push(`Contact ${index + 1}: Email is required`);
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) {
+          errors.push(`Contact ${index + 1}: Invalid email format`);
+        }
+        
+        if (!contact.phone || contact.phone.trim() === '') {
+          errors.push(`Contact ${index + 1}: Phone is required`);
+        }
+      });
+    }
+    
+    return {
+      isValid: errors.length === 0,
+      errors: errors
+    };
+  }
+
+  // Create store with complete data (address + contacts)
+  async createCompleteStore(storeData) {
+    try {
+      // Validate the complete store data
+      const validation = this.validateStoreData(storeData);
+      if (!validation.isValid) {
+        throw new Error('Validation failed: ' + validation.errors.join(', '));
+      }
+
+      const response = await fetch(`${API_CONFIG.BASE_URL}/store/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(storeData),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Registration failed');
+      }
+      
+      const result = await response.json();
+      
+      // Return enhanced result with display names
+      return {
+        ...result,
+        address: result.address ? {
+          ...result.address,
+          provinceDisplayName: getProvinceDisplayName(result.address.province),
+          fullAddress: this.formatFullAddress(result.address),
+        } : null,
+        contacts: result.contacts ? result.contacts.map(contact => ({
+          ...contact,
+          fullName: `${contact.firstName} ${contact.lastName}`,
+        })) : [],
+      };
+    } catch (error) {
+      console.error('RetailStore API Error - createCompleteStore:', error);
+      throw new Error(error.message || 'Failed to create complete store');
     }
   }
 }

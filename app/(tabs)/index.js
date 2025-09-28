@@ -39,16 +39,18 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { Search, Filter, Star } from 'lucide-react-native';
+import { Search, Filter, Star, User, ShoppingCart } from 'lucide-react-native';
 import { useCart } from '@/context/CartContext';
 import { ProductApi } from '@/services';
+import { router } from 'expo-router';
 
 export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { addToCart } = useCart();
+  const [addedItems, setAddedItems] = useState(new Set());
+  const { addToCart, user, cartItems } = useCart();
 
   useEffect(() => {
     loadProducts();
@@ -82,7 +84,37 @@ export default function HomeScreen() {
 
   const handleAddToCart = (product) => {
     addToCart(product);
-    Alert.alert('Success', `${product.name} added to cart`);
+    
+    // Add to added items set
+    setAddedItems(prev => new Set([...prev, product.productNumber]));
+    
+    // Remove from added items after 2 seconds
+    setTimeout(() => {
+      setAddedItems(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(product.productNumber);
+        return newSet;
+      });
+    }, 2000);
+  };
+
+  const handleLogin = () => {
+    router.push('/auth/login');
+  };
+
+  const handleCart = () => {
+    if (!user) {
+      Alert.alert(
+        'Login Required',
+        'Please sign in to view your cart and complete your order.',
+        [
+          { text: 'Continue Shopping', style: 'cancel' },
+          { text: 'Sign In', onPress: handleLogin }
+        ]
+      );
+    } else {
+      router.push('/(tabs)/cart');
+    }
   };
 
   const renderProductCard = (product) => (
@@ -94,6 +126,7 @@ export default function HomeScreen() {
       <View style={styles.productInfo}>
         <Text style={styles.productName}>{product.name}</Text>
         <Text style={styles.productDetails}>{product.scent} • {product.color} • {product.size}</Text>
+        <Text style={styles.manufacturerText}>By {product.manufacturerName}</Text>
         <View style={styles.ratingContainer}>
           <Star size={14} color="#F59E0B" fill="#F59E0B" />
           <Text style={styles.rating}>4.5</Text>
@@ -118,8 +151,31 @@ export default function HomeScreen() {
       
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Ezelina Candle</Text>
-        <Text style={styles.headerSubtitle}>Illuminating Moments, Crafting Memories</Text>
+        <View style={styles.headerTop}>
+          <View style={styles.headerContent}>
+            <Image 
+              source={require('../../assets/images/icon.jpeg')} 
+              style={styles.logo}
+            />
+            <View style={styles.headerText}>
+              <Text style={styles.headerTitle}>Ezelina Candle</Text>
+              <Text style={styles.headerSubtitle}>Illuminating Moments, Crafting Memories</Text>
+            </View>
+          </View>
+          <View style={styles.headerActions}>
+            {!user && (
+              <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
+                <User size={20} color="#F59E0B" />
+                <Text style={styles.loginButtonText}>Sign In</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+        {user && (
+          <View style={styles.welcomeContainer}>
+            <Text style={styles.welcomeText}>Welcome back, {user.storeName || user.username}!</Text>
+          </View>
+        )}
       </View>
 
       {/* Search Bar */}
@@ -176,6 +232,26 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: '#FFFFFF',
   },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    marginRight: 12,
+    borderRadius: 8,
+  },
+  headerText: {
+    flex: 1,
+  },
   headerTitle: {
     fontSize: 28,
     fontWeight: 'bold',
@@ -185,6 +261,37 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     fontSize: 16,
     color: '#6B7280',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  loginButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 4,
+  },
+  loginButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#F59E0B',
+  },
+  welcomeContainer: {
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  welcomeText: {
+    fontSize: 14,
+    color: '#059669',
+    fontWeight: '500',
   },
   searchContainer: {
     flexDirection: 'row',
@@ -268,6 +375,12 @@ const styles = StyleSheet.create({
   productDetails: {
     fontSize: 12,
     color: '#6B7280',
+    marginBottom: 4,
+  },
+  manufacturerText: {
+    fontSize: 11,
+    color: '#9CA3AF',
+    fontStyle: 'italic',
     marginBottom: 8,
   },
   ratingContainer: {

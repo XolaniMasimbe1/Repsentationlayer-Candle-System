@@ -27,8 +27,12 @@
  */
 import { Tabs } from 'expo-router';
 import { Chrome as Home, ShoppingCart, Package, User } from 'lucide-react-native';
+import { View, Text } from 'react-native';
+import { useCart } from '@/context/CartContext';
 
 export default function TabLayout() {
+  const { cartItems } = useCart();
+  
   return (
     <Tabs
       screenOptions={{
@@ -62,7 +66,30 @@ export default function TabLayout() {
         options={{
           title: 'Cart',
           tabBarIcon: ({ size, color }) => (
-            <ShoppingCart size={size} color={color} />
+            <View style={{ position: 'relative' }}>
+              <ShoppingCart size={size} color={color} />
+              {cartItems.length > 0 && (
+                <View style={{
+                  position: 'absolute',
+                  top: -4,
+                  right: -4,
+                  backgroundColor: '#10B981',
+                  borderRadius: 10,
+                  minWidth: 20,
+                  height: 20,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}>
+                  <Text style={{
+                    color: '#FFFFFF',
+                    fontSize: 12,
+                    fontWeight: 'bold',
+                  }}>
+                    {cartItems.length}
+                  </Text>
+                </View>
+              )}
+            </View>
           ),
         }}
       />

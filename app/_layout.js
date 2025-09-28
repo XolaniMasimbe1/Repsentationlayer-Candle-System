@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="admin-dashboard" />
         <Stack.Screen name="driver-dashboard" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="auth" />
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />

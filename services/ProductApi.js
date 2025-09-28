@@ -164,12 +164,14 @@ class ProductApi {
       }
       const products = await response.json();
       
-      // Transform products to include default image and rating
+      // Transform products to include default image, rating, and manufacturer info
       return products.map(product => ({
         ...product,
         image: this.getImageUrl(product.productNumber),
         rating: 4.5,
         inCart: false,
+        manufacturerName: product.manufacturer?.manufacturerName || 'Unknown Manufacturer',
+        manufacturerNumber: product.manufacturer?.manufacturerNumber || null,
       }));
     } catch (error) {
       console.error('Product API Error - getAll:', error);
@@ -177,7 +179,7 @@ class ProductApi {
     }
   }
 
-  // Get product with enhanced data (image, rating)
+  // Get product with enhanced data (image, rating, manufacturer)
   async getProductByNumber(productNumber) {
     try {
       const response = await fetch(`${API_CONFIG.BASE_URL}/product/read/${productNumber}`);
@@ -188,7 +190,9 @@ class ProductApi {
       return {
         ...product,
         image: this.getImageUrl(productNumber),
-        rating: 4.5
+        rating: 4.5,
+        manufacturerName: product.manufacturer?.manufacturerName || 'Unknown Manufacturer',
+        manufacturerNumber: product.manufacturer?.manufacturerNumber || null,
       };
     } catch (error) {
       console.error('Product API Error - getProductByNumber:', error);

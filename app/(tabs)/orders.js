@@ -172,12 +172,49 @@ export default function OrdersScreen() {
 
             {/* Payment Info */}
             {order.payment && (
-              <View style={styles.infoRow}>
-                <CreditCard size={16} color="#6B7280" />
-                <Text style={styles.infoLabel}>Payment:</Text>
-                <Text style={styles.infoValue}>
-                  R{order.payment.totalAmount?.toFixed(2)} - {order.payment.paymentMethod?.type || 'N/A'}
-                </Text>
+              <View style={styles.paymentSection}>
+                <View style={styles.infoRow}>
+                  <CreditCard size={16} color="#6B7280" />
+                  <Text style={styles.infoLabel}>Payment:</Text>
+                  <Text style={styles.infoValue}>
+                    R{order.payment.totalAmount?.toFixed(2)} - {order.payment.paymentMethod?.type || 'N/A'}
+                  </Text>
+                </View>
+                
+                {/* Card Details for Credit Card Payments */}
+                {order.payment.paymentMethod?.type === 'CREDIT_CARD' && order.payment.cardNumber && (
+                  <View style={styles.cardDetailsContainer}>
+                    <Text style={styles.cardDetailsTitle}>Card Details</Text>
+                    
+                    <View style={styles.cardDetailRow}>
+                      <Text style={styles.cardDetailLabel}>Card Number:</Text>
+                      <Text style={styles.cardDetailValue}>
+                        **** **** **** {order.payment.cardNumber?.slice(-4) || '****'}
+                      </Text>
+                    </View>
+                    
+                    <View style={styles.cardDetailRow}>
+                      <Text style={styles.cardDetailLabel}>Cardholder Name:</Text>
+                      <Text style={styles.cardDetailValue}>
+                        {order.payment.nameOnCard || 'N/A'}
+                      </Text>
+                    </View>
+                    
+                    <View style={styles.cardDetailRow}>
+                      <Text style={styles.cardDetailLabel}>Expiry Date:</Text>
+                      <Text style={styles.cardDetailValue}>
+                        {order.payment.expiryDate || 'N/A'}
+                      </Text>
+                    </View>
+                    
+                    <View style={styles.cardDetailRow}>
+                      <Text style={styles.cardDetailLabel}>Bank:</Text>
+                      <Text style={styles.cardDetailValue}>
+                        {order.payment.bank || 'N/A'}
+                      </Text>
+                    </View>
+                  </View>
+                )}
               </View>
             )}
 
@@ -429,6 +466,39 @@ const styles = StyleSheet.create({
     color: '#1F2937',
     fontWeight: '500',
     flex: 1,
+  },
+  paymentSection: {
+    marginBottom: 8,
+  },
+  cardDetailsContainer: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  cardDetailsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  cardDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+    paddingVertical: 2,
+  },
+  cardDetailLabel: {
+    fontSize: 13,
+    color: '#6B7280',
+    flex: 1,
+  },
+  cardDetailValue: {
+    fontSize: 13,
+    color: '#1F2937',
+    fontWeight: '500',
+    flex: 1,
+    textAlign: 'right',
   },
 
   actionButtons: {

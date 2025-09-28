@@ -38,27 +38,50 @@ import {
   Alert,
   ScrollView
 } from 'react-native';
-import { Mail, Lock, User, Store, Shield, Truck } from 'lucide-react-native';
-import { RetailStoreApi, AdminApi /*, DriverApi - TEMPORARILY DISABLED */ } from '../services';
+import { Mail, Lock, User, Store, Shield, Truck, Eye, EyeOff } from 'lucide-react-native';
+import { RetailStoreApi, AdminApi, DriverApi, Province, getProvinceOptions } from '../services';
 import { useCart } from '../context/CartContext';
 
 export default function LoginScreen({ onLogin }) {
   const { setUser, setStoreInfo, loadStoreInfo } = useCart();
   const [isLogin, setIsLogin] = useState(true);
-  const [userType, setUserType] = useState('store'); // 'store', 'admin' // 'driver' - TEMPORARILY DISABLED
+  const [userType, setUserType] = useState('store'); // 'store', 'admin', 'driver'
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formData, setFormData] = useState({
+    // Common fields
     username: '',
     password: '',
-    email: '',
-    phone: '', // This will be sent as phoneNumber to backend
+    confirmPassword: '',
+    
+    // Store-specific fields
     storeName: '',
-    postalCode: '',
-    street: '',
+    storeEmail: '', // This is the ONLY email for stores
+    
+    // Admin-specific fields
+    adminEmail: '',
+    adminPhoneNumber: '',
+    
+    // Driver-specific fields
+    driverEmail: '',
+    driverPhoneNumber: '',
+    licenseNumber: '',
+    vehicleType: '',
+    
+    // Address fields (ONLY for stores)
+    streetNumber: '',
+    streetName: '',
+    suburb: '',
     city: '',
     province: '',
+    postalCode: '',
     country: 'South Africa',
-    // licenseNumber: '', // For drivers - TEMPORARILY DISABLED
-    // vehicleType: '', // For drivers - TEMPORARILY DISABLED
+    
+    // Contact fields (ONLY for stores)
+    contactFirstName: '',
+    contactLastName: '',
+    contactEmail: '',
+    contactPhone: '',
   });
 
   // Test backend connection on component mount
@@ -97,36 +120,35 @@ export default function LoginScreen({ onLogin }) {
         // Login based on user type
         if (userType === 'store') {
           result = await RetailStoreApi.login({
-            user: { username: formData.username, password: formData.password }
+            storeEmail: formData.username, // Backend expects storeEmail for login
+            passwordHash: formData.password
           });
         } else if (userType === 'admin') {
           result = await AdminApi.login({
-            user: { username: formData.username, password: formData.password }
+            username: formData.username,
+            passwordHash: formData.password
+          });
+        } else if (userType === 'driver') {
+          result = await DriverApi.login({
+            username: formData.username,
+            passwordHash: formData.password
           });
         }
-        // DRIVER FUNCTIONALITY TEMPORARILY DISABLED
-        // } else if (userType === 'driver') {
-        //   result = await DriverApi.login({
-        //     user: { username: formData.username, password: formData.password }
-        //   });
-        // }
 
         if (result) {
           console.log('Login successful for', userType, ':', result);
           
           // Set user data based on type
           if (userType === 'store') {
-            setUser(result.user);
+            setUser(result);
             setStoreInfo(result);
           } else if (userType === 'admin') {
-            setUser(result.user);
+            setUser(result);
             // Admin doesn't have store info
+          } else if (userType === 'driver') {
+            setUser(result);
+            // Driver doesn't have store info
           }
-          // DRIVER FUNCTIONALITY TEMPORARILY DISABLED
-          // } else if (userType === 'driver') {
-          //   setUser(result.user);
-          //   // Driver doesn't have store info
-          // }
           
           onLogin();
         } else {
@@ -140,82 +162,72 @@ export default function LoginScreen({ onLogin }) {
       try {
         let result;
         
+        // Validate passwords match for store registration
+        if (userType === 'store' && formData.password !== formData.confirmPassword) {
+          Alert.alert('Error', 'Passwords do not match');
+          return;
+        }
+
         // Registration based on user type
         if (userType === 'store') {
           const registrationData = {
-            user: {
-              username: formData.username,
-              password: formData.password,
-              contactDetails: {
-                email: formData.email,
-                phoneNumber: formData.phone,
-                postalCode: formData.postalCode,
-                street: formData.street,
-                city: formData.city,
-                province: formData.province,
-                country: formData.country
-              }
+            storeName: formData.storeName,
+            storeEmail: formData.storeEmail,
+            passwordHash: formData.password,
+            address: {
+              streetNumber: formData.streetNumber,
+              streetName: formData.streetName,
+              suburb: formData.suburb,
+              city: formData.city,
+              province: formData.province,
+              postalCode: formData.postalCode,
+              country: formData.country
             },
-            storeName: formData.storeName
+            contacts: [{
+              firstName: formData.contactFirstName,
+              lastName: formData.contactLastName,
+              email: formData.contactEmail,
+              phone: formData.contactPhone
+            }]
           };
           
-          result = await RetailStoreApi.register(registrationData);
+          result = await RetailStoreApi.createCompleteStore(registrationData);
         } else if (userType === 'admin') {
+          // Admin has NO address - only basic fields
           const registrationData = {
-            user: {
-              username: formData.username,
-              password: formData.password,
-              contactDetails: {
-                email: formData.email,
-                phoneNumber: formData.phone,
-                postalCode: formData.postalCode,
-                street: formData.street,
-                city: formData.city,
-                province: formData.province,
-                country: formData.country
-              }
-            }
+            username: formData.username,
+            passwordHash: formData.password,
+            email: formData.adminEmail,
+            phoneNumber: formData.adminPhoneNumber
           };
           
           result = await AdminApi.register(registrationData);
+        } else if (userType === 'driver') {
+          // Driver has NO address - only basic fields + license/vehicle
+          const registrationData = {
+            username: formData.username,
+            passwordHash: formData.password,
+            email: formData.driverEmail,
+            phoneNumber: formData.driverPhoneNumber,
+            licenseNumber: formData.licenseNumber,
+            vehicleType: formData.vehicleType
+          };
+          
+          result = await DriverApi.register(registrationData);
         }
-        // DRIVER FUNCTIONALITY TEMPORARILY DISABLED
-        // } else if (userType === 'driver') {
-        //   const registrationData = {
-        //     user: {
-        //       username: formData.username,
-        //       password: formData.password,
-        //       contactDetails: {
-        //         email: formData.email,
-        //         phoneNumber: formData.phone,
-        //         postalCode: formData.postalCode,
-        //         street: formData.street,
-        //         city: formData.city,
-        //         province: formData.province,
-        //         country: formData.country
-        //       }
-        //     },
-        //     licenseNumber: formData.licenseNumber,
-        //     vehicleType: formData.vehicleType
-        //   };
-        //   
-        //   result = await DriverApi.register(registrationData);
-        // }
 
         if (result) {
           console.log('Registration successful for', userType, ':', result);
           
           // Set user data based on type
           if (userType === 'store') {
-            setUser(result.user);
+            setUser(result);
             setStoreInfo(result);
           } else if (userType === 'admin') {
-            setUser(result.user);
+            setUser(result);
+          } else if (userType === 'driver') {
+            setUser(result);
           }
-          // DRIVER FUNCTIONALITY TEMPORARILY DISABLED
-          // } else if (userType === 'driver') {
-          //   setUser(result.user);
-          // }
           
           Alert.alert('Success', `${userType.charAt(0).toUpperCase() + userType.slice(1)} registered successfully`, [
             { text: 'OK', onPress: () => setIsLogin(true) }
@@ -280,8 +292,7 @@ export default function LoginScreen({ onLogin }) {
                 Admin
               </Text>
             </TouchableOpacity>
-            {/* DRIVER FUNCTIONALITY TEMPORARILY DISABLED */}
-            {/* <TouchableOpacity
+            <TouchableOpacity
               style={[styles.userTypeButton, userType === 'driver' && styles.activeUserType]}
               onPress={() => setUserType('driver')}
             >
@@ -289,7 +300,7 @@ export default function LoginScreen({ onLogin }) {
               <Text style={[styles.userTypeText, userType === 'driver' && styles.activeUserTypeText]}>
                 Driver
               </Text>
-            </TouchableOpacity> */}
+            </TouchableOpacity>
           </View>
 
           {!isLogin && (
@@ -306,24 +317,48 @@ export default function LoginScreen({ onLogin }) {
                   <Text style={styles.bannerText}>Admin Registration</Text>
                 </>
               )}
-              {/* DRIVER FUNCTIONALITY TEMPORARILY DISABLED */}
-              {/* {userType === 'driver' && (
+              {userType === 'driver' && (
                 <>
                   <Truck size={24} color="#F59E0B" />
                   <Text style={styles.bannerText}>Driver Registration</Text>
                 </>
-              )} */}
+              )}
             </View>
           )}
 
+          {/* Store Name field - first for store registration */}
+          {!isLogin && userType === 'store' && (
+            <View style={styles.inputContainer}>
+              <Store size={20} color="#6B7280" />
+              <TextInput
+                ref={storeNameRef}
+                style={styles.input}
+                placeholder="Store Name"
+                value={formData.storeName}
+                onChangeText={(text) => setFormData({...formData, storeName: text})}
+                placeholderTextColor="#9CA3AF"
+                returnKeyType="next"
+                onSubmitEditing={() => focusNextField(passwordRef)}
+              />
+            </View>
+          )}
+
+          {/* Username/Email field - different for each user type */}
           <View style={styles.inputContainer}>
             <User size={20} color="#6B7280" />
             <TextInput
               style={styles.input}
-              placeholder="Username"
-              value={formData.username}
-              onChangeText={(text) => setFormData({...formData, username: text})}
+              placeholder={userType === 'store' ? 'Store Email' : 'Username'}
+              value={userType === 'store' ? formData.storeEmail : formData.username}
+              onChangeText={(text) => {
+                if (userType === 'store') {
+                  setFormData({...formData, storeEmail: text});
+                } else {
+                  setFormData({...formData, username: text});
+                }
+              }}
               placeholderTextColor="#9CA3AF"
+              keyboardType={userType === 'store' ? 'email-address' : 'default'}
               returnKeyType="next"
               onSubmitEditing={() => focusNextField(passwordRef)}
             />
@@ -337,35 +372,62 @@ export default function LoginScreen({ onLogin }) {
               placeholder="Password"
               value={formData.password}
               onChangeText={(text) => setFormData({...formData, password: text})}
-              secureTextEntry
+              secureTextEntry={!showPassword}
               placeholderTextColor="#9CA3AF"
               returnKeyType={isLogin ? "done" : "next"}
-              onSubmitEditing={isLogin ? handleSubmit : () => focusNextField(emailRef)}
+              onSubmitEditing={isLogin ? handleSubmit : () => {
+                if (!isLogin && userType === 'store') {
+                  // For store registration, go to confirm password next
+                  focusNextField(emailRef);
+                } else if (!isLogin) {
+                  focusNextField(emailRef);
+                }
+              }}
             />
+            <TouchableOpacity
+              onPress={() => setShowPassword(!showPassword)}
+              style={styles.eyeButton}
+            >
+              {showPassword ? (
+                <EyeOff size={20} color="#6B7280" />
+              ) : (
+                <Eye size={20} color="#6B7280" />
+              )}
+            </TouchableOpacity>
           </View>
+
+          {/* Confirm Password for Store Registration - right after password */}
+          {!isLogin && userType === 'store' && (
+            <View style={styles.inputContainer}>
+              <Lock size={20} color="#6B7280" />
+              <TextInput
+                style={styles.input}
+                placeholder="Confirm Password"
+                value={formData.confirmPassword}
+                onChangeText={(text) => setFormData({...formData, confirmPassword: text})}
+                secureTextEntry={!showConfirmPassword}
+                placeholderTextColor="#9CA3AF"
+                returnKeyType="next"
+                onSubmitEditing={() => focusNextField(emailRef)}
+              />
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                style={styles.eyeButton}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff size={20} color="#6B7280" />
+                ) : (
+                  <Eye size={20} color="#6B7280" />
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
 
           {!isLogin && (
             <>
-              {/* Store-specific fields */}
-              {userType === 'store' && (
-                <View style={styles.inputContainer}>
-                  <Store size={20} color="#6B7280" />
-                  <TextInput
-                    ref={storeNameRef}
-                    style={styles.input}
-                    placeholder="Store Name"
-                    value={formData.storeName}
-                    onChangeText={(text) => setFormData({...formData, storeName: text})}
-                    placeholderTextColor="#9CA3AF"
-                    returnKeyType="next"
-                    onSubmitEditing={() => focusNextField(emailRef)}
-                  />
-                </View>
-              )}
 
-              {/* DRIVER FUNCTIONALITY TEMPORARILY DISABLED */}
               {/* Driver-specific fields */}
-              {/* {userType === 'driver' && (
+              {userType === 'driver' && (
                 <>
                   <View style={styles.inputContainer}>
                     <Truck size={20} color="#6B7280" />
@@ -392,95 +454,231 @@ export default function LoginScreen({ onLogin }) {
                     />
                   </View>
                 </>
-              )} */}
+              )}
 
-              {/* Common fields for all user types */}
-              <View style={styles.inputContainer}>
-                <Mail size={20} color="#6B7280" />
-                <TextInput
-                  ref={emailRef}
-                  style={styles.input}
-                  placeholder="Email"
-                  value={formData.email}
-                  onChangeText={(text) => setFormData({...formData, email: text})}
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="email-address"
-                  returnKeyType="next"
-                  onSubmitEditing={() => focusNextField(phoneRef)}
-                />
-              </View>
+              {/* Email and Phone fields - different for each user type */}
+              {userType === 'store' && (
+                <>
+                  {/* Store email is already collected at the top for login */}
+                </>
+              )}
 
-              <View style={styles.inputContainer}>
-                <Text style={styles.phoneIcon}>📱</Text>
-                <TextInput
-                  ref={phoneRef}
-                  style={styles.input}
-                  placeholder="Phone Number"
-                  value={formData.phone}
-                  onChangeText={(text) => setFormData({...formData, phone: text})}
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="phone-pad"
-                  returnKeyType="next"
-                  onSubmitEditing={() => focusNextField(streetRef)}
-                />
-              </View>
+              {userType === 'admin' && (
+                <>
+                  <View style={styles.inputContainer}>
+                    <Mail size={20} color="#6B7280" />
+                    <TextInput
+                      ref={emailRef}
+                      style={styles.input}
+                      placeholder="Admin Email"
+                      value={formData.adminEmail}
+                      onChangeText={(text) => setFormData({...formData, adminEmail: text})}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="email-address"
+                      returnKeyType="next"
+                      onSubmitEditing={() => focusNextField(phoneRef)}
+                    />
+                  </View>
 
-              <View style={styles.inputContainer}>
-                <Text style={styles.addressIcon}>🏠</Text>
-                <TextInput
-                  ref={streetRef}
-                  style={styles.input}
-                  placeholder="Street Address"
-                  value={formData.street}
-                  onChangeText={(text) => setFormData({...formData, street: text})}
-                  placeholderTextColor="#9CA3AF"
-                  returnKeyType="next"
-                  onSubmitEditing={() => focusNextField(cityRef)}
-                />
-              </View>
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.phoneIcon}>📱</Text>
+                    <TextInput
+                      ref={phoneRef}
+                      style={styles.input}
+                      placeholder="Admin Phone Number"
+                      value={formData.adminPhoneNumber}
+                      onChangeText={(text) => setFormData({...formData, adminPhoneNumber: text})}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="phone-pad"
+                      returnKeyType="done"
+                      onSubmitEditing={handleSubmit}
+                    />
+                  </View>
+                </>
+              )}
 
-              <View style={styles.row}>
-                <View style={[styles.inputContainer, styles.halfWidth]}>
-                  <TextInput
-                    ref={cityRef}
-                    style={styles.input}
-                    placeholder="City"
-                    value={formData.city}
-                    onChangeText={(text) => setFormData({...formData, city: text})}
-                    placeholderTextColor="#9CA3AF"
-                    returnKeyType="next"
-                    onSubmitEditing={() => focusNextField(postalCodeRef)}
-                  />
-                </View>
+              {userType === 'driver' && (
+                <>
+                  <View style={styles.inputContainer}>
+                    <Mail size={20} color="#6B7280" />
+                    <TextInput
+                      ref={emailRef}
+                      style={styles.input}
+                      placeholder="Driver Email"
+                      value={formData.driverEmail}
+                      onChangeText={(text) => setFormData({...formData, driverEmail: text})}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="email-address"
+                      returnKeyType="next"
+                      onSubmitEditing={() => focusNextField(phoneRef)}
+                    />
+                  </View>
 
-                <View style={[styles.inputContainer, styles.halfWidth]}>
-                  <TextInput
-                    ref={postalCodeRef}
-                    style={styles.input}
-                    placeholder="Postal Code"
-                    value={formData.postalCode}
-                    onChangeText={(text) => setFormData({...formData, postalCode: text})}
-                    placeholderTextColor="#9CA3AF"
-                    keyboardType="numeric"
-                    returnKeyType="next"
-                    onSubmitEditing={() => focusNextField(provinceRef)}
-                  />
-                </View>
-              </View>
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.phoneIcon}>📱</Text>
+                    <TextInput
+                      ref={phoneRef}
+                      style={styles.input}
+                      placeholder="Driver Phone Number"
+                      value={formData.driverPhoneNumber}
+                      onChangeText={(text) => setFormData({...formData, driverPhoneNumber: text})}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="phone-pad"
+                      returnKeyType="next"
+                      onSubmitEditing={() => focusNextField(streetRef)}
+                    />
+                  </View>
+                </>
+              )}
 
-              <View style={styles.inputContainer}>
-                <Text style={styles.locationIcon}>📍</Text>
-                <TextInput
-                  ref={provinceRef}
-                  style={styles.input}
-                  placeholder="Province"
-                  value={formData.province}
-                  onChangeText={(text) => setFormData({...formData, province: text})}
-                  placeholderTextColor="#9CA3AF"
-                  returnKeyType="done"
-                  onSubmitEditing={handleSubmit}
-                />
-              </View>
+              {/* Address fields - ONLY for stores */}
+              {userType === 'store' && (
+                <>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Address Information</Text>
+                  </View>
+
+                  <View style={styles.row}>
+                    <View style={[styles.inputContainer, styles.halfWidth]}>
+                      <Text style={styles.addressIcon}>🏠</Text>
+                      <TextInput
+                        ref={streetRef}
+                        style={styles.input}
+                        placeholder="Street Number"
+                        value={formData.streetNumber}
+                        onChangeText={(text) => setFormData({...formData, streetNumber: text})}
+                        placeholderTextColor="#9CA3AF"
+                        returnKeyType="next"
+                        onSubmitEditing={() => focusNextField(cityRef)}
+                      />
+                    </View>
+                    <View style={[styles.inputContainer, styles.halfWidth]}>
+                      <Text style={styles.addressIcon}>🏠</Text>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Street Name"
+                        value={formData.streetName}
+                        onChangeText={(text) => setFormData({...formData, streetName: text})}
+                        placeholderTextColor="#9CA3AF"
+                        returnKeyType="next"
+                        onSubmitEditing={() => focusNextField(cityRef)}
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.addressIcon}>🏠</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Suburb"
+                      value={formData.suburb}
+                      onChangeText={(text) => setFormData({...formData, suburb: text})}
+                      placeholderTextColor="#9CA3AF"
+                      returnKeyType="next"
+                      onSubmitEditing={() => focusNextField(cityRef)}
+                    />
+                  </View>
+
+                  <View style={styles.row}>
+                    <View style={[styles.inputContainer, styles.halfWidth]}>
+                      <TextInput
+                        ref={cityRef}
+                        style={styles.input}
+                        placeholder="City"
+                        value={formData.city}
+                        onChangeText={(text) => setFormData({...formData, city: text})}
+                        placeholderTextColor="#9CA3AF"
+                        returnKeyType="next"
+                        onSubmitEditing={() => focusNextField(postalCodeRef)}
+                      />
+                    </View>
+
+                    <View style={[styles.inputContainer, styles.halfWidth]}>
+                      <TextInput
+                        ref={postalCodeRef}
+                        style={styles.input}
+                        placeholder="Postal Code"
+                        value={formData.postalCode}
+                        onChangeText={(text) => setFormData({...formData, postalCode: text})}
+                        placeholderTextColor="#9CA3AF"
+                        keyboardType="numeric"
+                        returnKeyType="next"
+                        onSubmitEditing={() => focusNextField(provinceRef)}
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.locationIcon}>📍</Text>
+                    <TextInput
+                      ref={provinceRef}
+                      style={styles.input}
+                      placeholder="Province"
+                      value={formData.province}
+                      onChangeText={(text) => setFormData({...formData, province: text})}
+                      placeholderTextColor="#9CA3AF"
+                      returnKeyType="next"
+                      onSubmitEditing={() => focusNextField(phoneRef)}
+                    />
+                  </View>
+
+                  {/* Contact fields for store registration */}
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Contact Person Information</Text>
+                  </View>
+
+                  <View style={styles.row}>
+                    <View style={[styles.inputContainer, styles.halfWidth]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="First Name"
+                        value={formData.contactFirstName}
+                        onChangeText={(text) => setFormData({...formData, contactFirstName: text})}
+                        placeholderTextColor="#9CA3AF"
+                        returnKeyType="next"
+                      />
+                    </View>
+                    <View style={[styles.inputContainer, styles.halfWidth]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Last Name"
+                        value={formData.contactLastName}
+                        onChangeText={(text) => setFormData({...formData, contactLastName: text})}
+                        placeholderTextColor="#9CA3AF"
+                        returnKeyType="next"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.inputContainer}>
+                    <Mail size={20} color="#6B7280" />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Contact Email"
+                      value={formData.contactEmail}
+                      onChangeText={(text) => setFormData({...formData, contactEmail: text})}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="email-address"
+                      returnKeyType="next"
+                    />
+                  </View>
+
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.phoneIcon}>📱</Text>
+                    <TextInput
+                      ref={phoneRef}
+                      style={styles.input}
+                      placeholder="Contact Phone"
+                      value={formData.contactPhone}
+                      onChangeText={(text) => setFormData({...formData, contactPhone: text})}
+                      placeholderTextColor="#9CA3AF"
+                      keyboardType="phone-pad"
+                      returnKeyType="done"
+                      onSubmitEditing={handleSubmit}
+                    />
+                  </View>
+                </>
+              )}
             </>
           )}
 
@@ -634,5 +832,22 @@ const styles = StyleSheet.create({
   },
   locationIcon: {
     fontSize: 20,
+  },
+  sectionHeader: {
+    marginTop: 20,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#374151',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+    paddingBottom: 8,
+  },
+  eyeButton: {
+    padding: 8,
+    marginRight: 8,
   },
 });

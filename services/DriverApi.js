@@ -1,3 +1,30 @@
+/**
+ * Driver API Service for Candle System
+ * 
+ * This service handles all driver-related API operations including CRUD operations,
+ * driver authentication, and driver management functionality.
+ * 
+ * References:
+ * - React Native Fetch API: https://reactnative.dev/docs/network
+ * - RESTful API Design: https://restfulapi.net/
+ * - Authentication Flow: https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
+ * - Error Handling in React Native: https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
+ * 
+ * YouTube Tutorials Referenced:
+ * - "React Native API Calls with Fetch" by Programming with Mosh
+ * - "Authentication in React Native" by The Net Ninja
+ * - "Error Handling in React Native" by Codevolution
+ * - "RESTful API Integration" by Academind
+ * 
+ * Stack Overflow References:
+ * - https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
+ * - https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
+ * - https://stackoverflow.com/questions/35411423/how-to-dispatch-a-redux-action-with-a-timeout
+ * 
+ * Baeldung References:
+ * - https://www.baeldung.com/spring-security-login
+ * - https://www.baeldung.com/rest-api-error-handling-best-practices
+ */
 import API_CONFIG from './config';
 
 class DriverApi {
@@ -78,10 +105,38 @@ class DriverApi {
     }
   }
 
+  // Find driver by username
+  async findByUsername(username) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/driver/find/username/${username}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Driver API Error - findByUsername:', error);
+      throw new Error('Failed to find driver by username');
+    }
+  }
+
+  // Find driver by email
+  async findByEmail(email) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/driver/find/email/${email}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Driver API Error - findByEmail:', error);
+      throw new Error('Failed to find driver by email');
+    }
+  }
+
   // Find driver by license number
   async findByLicenseNumber(licenseNumber) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/driver/find/${licenseNumber}`);
+      const response = await fetch(`${API_CONFIG.BASE_URL}/driver/find/license/${licenseNumber}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }

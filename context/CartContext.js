@@ -274,12 +274,14 @@ export function CartProvider({ children }) {
     
     console.log('CartContext - User logged out, all state cleared');
     
-    // Force a re-render by updating state
+    // Navigate to home page after logout
     setTimeout(() => {
-      console.log('CartContext - Forcing re-render after logout');
-      setUser(null);
-      setStore(null);
-    }, 50);
+      console.log('CartContext - Navigating to home page after logout');
+      // Import router dynamically to avoid circular dependencies
+      import('expo-router').then(({ router }) => {
+        router.replace('/(tabs)');
+      });
+    }, 100);
   };
 
   return (
