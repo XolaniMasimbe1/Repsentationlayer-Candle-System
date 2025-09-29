@@ -157,6 +157,7 @@ export default function CartScreen() {
 
       console.log('Order data prepared:', orderData);
       console.log('Cart items being processed:', cartItems);
+      console.log('Order data JSON:', JSON.stringify(orderData, null, 2));
       
       // Create the complete order
       const createdOrder = await OrderApi.createCompleteOrder(orderData);

@@ -33,6 +33,7 @@ class OrderApi {
   // Create a new order
   async create(orderData) {
     try {
+      console.log('OrderApi.create - Sending order data to backend:', JSON.stringify(orderData, null, 2));
       const response = await fetch(`${API_CONFIG.BASE_URL}/order/create`, {
         method: 'POST',
         headers: {
