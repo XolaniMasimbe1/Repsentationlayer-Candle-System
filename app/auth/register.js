@@ -17,8 +17,7 @@ import {
   SafeAreaView,
   StatusBar,
   Alert,
-  ScrollView,
-  FlatList
+  ScrollView
 } from 'react-native';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, User, Store, Shield, Truck, ChevronDown } from 'lucide-react-native';
 import { RetailStoreApi, AdminApi, DriverApi, Province, getProvinceOptions } from '../../services';
@@ -605,13 +604,13 @@ export default function RegisterPage() {
                 
                 {showProvinceDropdown && (
                   <View style={styles.dropdownList}>
-                    <FlatList
-                      data={provinceOptions}
-                      keyExtractor={(item) => item.value}
+                    <ScrollView
                       showsVerticalScrollIndicator={true}
                       style={styles.dropdownScrollView}
-                      renderItem={({ item }) => (
+                    >
+                      {provinceOptions.map((item) => (
                         <TouchableOpacity
+                          key={item.value}
                           style={[
                             styles.dropdownItem,
                             formData.province === item.value && styles.selectedDropdownItem
@@ -628,8 +627,8 @@ export default function RegisterPage() {
                             {item.label}
                           </Text>
                         </TouchableOpacity>
-                      )}
-                    />
+                      ))}
+                    </ScrollView>
                   </View>
                 )}
               </View>

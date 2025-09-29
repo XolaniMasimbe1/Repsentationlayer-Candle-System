@@ -262,9 +262,10 @@ class RetailStoreApi {
       }
     }
     
-    // Validate contacts if provided
-    if (storeData.contacts && storeData.contacts.length > 0) {
-      storeData.contacts.forEach((contact, index) => {
+    // Validate contacts if provided (handle both 'contacts' and 'contactPersons' fields)
+    const contacts = storeData.contacts || storeData.contactPersons || [];
+    if (contacts && contacts.length > 0) {
+      contacts.forEach((contact, index) => {
         if (!contact.firstName || contact.firstName.trim() === '') {
           errors.push(`Contact ${index + 1}: First name is required`);
         }
@@ -273,13 +274,16 @@ class RetailStoreApi {
           errors.push(`Contact ${index + 1}: Last name is required`);
         }
         
-        if (!contact.email || contact.email.trim() === '') {
+        const email = contact.email || contact.emailAddress;
+        const phone = contact.phone || contact.cellPhoneNumber;
+        
+        if (!email || email.trim() === '') {
           errors.push(`Contact ${index + 1}: Email is required`);
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) {
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           errors.push(`Contact ${index + 1}: Invalid email format`);
         }
         
-        if (!contact.phone || contact.phone.trim() === '') {
+        if (!phone || phone.trim() === '') {
           errors.push(`Contact ${index + 1}: Phone is required`);
         }
       });
@@ -294,8 +298,27 @@ class RetailStoreApi {
   // Create store with complete data (address + contacts)
   async createCompleteStore(storeData) {
     try {
+      console.log('Attempting to register store at:', `${API_CONFIG.BASE_URL}/store/register`);
+      console.log('Store data being sent:', storeData);
+      
+      // Transform the data to match backend expectations
+      const transformedData = {
+        storeName: storeData.storeName,
+        storeEmail: storeData.storeEmail,
+        passwordHash: storeData.passwordHash,
+        address: storeData.address,
+        contactPersons: (storeData.contacts || storeData.contactPersons || []).map(contact => ({
+          firstName: contact.firstName,
+          lastName: contact.lastName,
+          emailAddress: contact.email || contact.emailAddress,
+          cellPhoneNumber: contact.phone || contact.cellPhoneNumber
+        }))
+      };
+      
+      console.log('Transformed data:', transformedData);
+      
       // Validate the complete store data
-      const validation = this.validateStoreData(storeData);
+      const validation = this.validateStoreData(transformedData);
       if (!validation.isValid) {
         throw new Error('Validation failed: ' + validation.errors.join(', '));
       }
@@ -305,15 +328,26 @@ class RetailStoreApi {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(storeData),
+        body: JSON.stringify(transformedData),
       });
       
+      console.log('Response status:', response.status);
+      console.log('Response headers:', response.headers);
+      
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Registration failed');
+        const errorText = await response.text();
+        console.error('Error response body:', errorText);
+        let errorData;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch (e) {
+          errorData = { message: errorText };
+        }
+        throw new Error(errorData.message || `Registration failed with status ${response.status}`);
       }
       
       const result = await response.json();
+      console.log('Registration successful:', result);
       
       // Return enhanced result with display names
       return {
@@ -330,6 +364,9 @@ class RetailStoreApi {
       };
     } catch (error) {
       console.error('RetailStore API Error - createCompleteStore:', error);
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Network error: Unable to connect to backend server. Please check if the server is running.');
+      }
       throw new Error(error.message || 'Failed to create complete store');
     }
   }

@@ -26,8 +26,6 @@ BASE_URL: 'http://YOUR_NEW_IP:8080/CandleSystem',
 - ProductApi.js
 - AdminApi.js
 - DriverApi.js
-- PaymentApi.js
-- PaymentMethodApi.js
 - InvoiceApi.js
 - DeliveryApi.js
 - ManufactureApi.js

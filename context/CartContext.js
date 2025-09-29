@@ -30,8 +30,6 @@ import {
   RetailStoreApi, 
   OrderApi, 
   ProductApi, 
-  PaymentApi, 
-  PaymentMethodApi, 
   InvoiceApi, 
   DeliveryApi,
   OrderItemApi 

@@ -43,11 +43,8 @@ import {
 } from 'react-native';
 import { Minus, Plus, Trash2, ShoppingBag, CreditCard, FileText, Check, AlertCircle, User, Calendar, Lock, Building, ChevronDown } from 'lucide-react-native';
 import { useCart } from '@/context/CartContext';
-import { RetailStoreApi, OrderApi, PaymentApi, PaymentMethodApi, InvoiceApi, DeliveryApi } from '../../services';
-import { InputFormatter } from '../../services/validation';
-import { getBankOptions, getBankDisplayName } from '../../services/enums';
+import { RetailStoreApi, OrderApi, InvoiceApi, DeliveryApi } from '../../services';
 import { router } from 'expo-router';
-import PaymentForm from '../../components/PaymentForm';
 
 export default function CartScreen() {
   const { 
@@ -122,10 +119,6 @@ export default function CartScreen() {
   };
 
   const [showCheckout, setShowCheckout] = useState(false);
-  const [paymentMethodType, setPaymentMethodType] = useState('CASH');
-  const [showPaymentForm, setShowPaymentForm] = useState(false);
-  const [cardDetails, setCardDetails] = useState(null);
-  const [showBankDropdown, setShowBankDropdown] = useState(false);
 
   const removeItem = (productNumber) => {
     removeFromCart(productNumber);
@@ -137,33 +130,33 @@ export default function CartScreen() {
     return subtotal + shipping;
   };
 
-  const createOrderWithPayment = async (paymentMethodType, cardDetails = null) => {
+  const createOrderSimple = async () => {
     try {
-      console.log('Creating order with payment method:', paymentMethodType);
+      console.log('Creating order...');
       
-      // Prepare order data
+      // Prepare order data - ensure we have valid product references
       const orderData = {
         orderStatus: 'Pending',
         retailStore: store,
-        orderItems: cartItems.map(item => ({
-          product: {
-            productNumber: item.productNumber,
-            productName: item.name,
+        orderItems: cartItems.map(item => {
+          // Validate that the product exists and has the correct structure
+          if (!item.productNumber) {
+            throw new Error(`Invalid product data for item: ${item.name}`);
+          }
+          
+          return {
+            product: {
+              productNumber: item.productNumber
+            },
+            quantity: item.quantity,
             unitPrice: item.price
-          },
-          quantity: item.quantity,
-          unitPrice: item.price
-        })),
-        totalAmount: calculateTotal(),
-        paymentType: paymentMethodType
+          };
+        }),
+        totalAmount: calculateTotal()
       };
 
-      // If credit card payment, include card details
-      if (paymentMethodType === 'CREDIT_CARD' && cardDetails) {
-        orderData.cardDetails = cardDetails;
-      }
-
       console.log('Order data prepared:', orderData);
+      console.log('Cart items being processed:', cartItems);
       
       // Create the complete order
       const createdOrder = await OrderApi.createCompleteOrder(orderData);
@@ -176,48 +169,6 @@ export default function CartScreen() {
     }
   };
 
-  const handlePaymentSubmit = async (paymentData) => {
-    setLoading(true);
-    try {
-      console.log('Processing payment with card details:', paymentData);
-      
-      // Store card details for order creation
-      setCardDetails(paymentData);
-      
-      // Create order with card payment
-      const createdOrder = await createOrderWithPayment('CREDIT_CARD', paymentData);
-      
-      // Close payment form
-      setShowPaymentForm(false);
-      setShowCheckout(false);
-      
-      // Clear cart
-      clearCart();
-      
-      Alert.alert(
-        'Payment Successful!',
-        `Your payment of R${paymentData.totalAmount} has been processed successfully.\n\nOrder Number: ${createdOrder.orderNumber}\nStatus: ${createdOrder.orderStatus}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              // Navigate to orders or home
-              router.replace('/(tabs)/orders');
-            }
-          }
-        ]
-      );
-    } catch (error) {
-      console.error('Payment processing error:', error);
-      Alert.alert(
-        'Payment Failed',
-        error.message || 'There was an error processing your payment. Please try again.',
-        [{ text: 'OK' }]
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleConfirmOrder = async () => {
     // Check if user is logged in first
@@ -236,17 +187,16 @@ export default function CartScreen() {
       return;
     }
 
-    // For all payment methods, proceed with order creation
+    // Create order
     try {
-      const orderCardDetails = paymentMethodType === 'CREDIT_CARD' ? cardDetails : null;
-      const createdOrder = await createOrderWithPayment(paymentMethodType, orderCardDetails);
+      const createdOrder = await createOrderSimple();
       
       // Clear cart
       clearCart();
       
       Alert.alert(
         'Order Confirmed!',
-        `Order ${createdOrder.orderNumber} has been created successfully.\n\nTotal Amount: R${calculateTotal().toFixed(2)}\nPayment Method: ${paymentMethodType}\nStatus: ${createdOrder.orderStatus}`,
+        `Order ${createdOrder.orderNumber} has been created successfully.\n\nTotal Amount: R${calculateTotal().toFixed(2)}\nStatus: ${createdOrder.orderStatus}`,
         [
           {
             text: 'OK',
@@ -447,192 +397,6 @@ export default function CartScreen() {
             </View>
           </View>
 
-          {/* Payment Method */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Payment Method</Text>
-            <View style={styles.paymentOptions}>
-              <TouchableOpacity
-                style={[
-                  styles.paymentOption,
-                  paymentMethodType === 'CREDIT_CARD' && styles.selectedPayment
-                ]}
-                onPress={() => setPaymentMethodType('CREDIT_CARD')}
-              >
-                <CreditCard size={20} color={paymentMethodType === 'CREDIT_CARD' ? '#F59E0B' : '#6B7280'} />
-                <Text style={[
-                  styles.paymentText,
-                  paymentMethodType === 'CREDIT_CARD' && styles.selectedPaymentText
-                ]}>Credit Card</Text>
-                {paymentMethodType === 'CREDIT_CARD' && <Check size={16} color="#F59E0B" />}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.paymentOption,
-                  paymentMethodType === 'CASH' && styles.selectedPayment
-                ]}
-                onPress={() => setPaymentMethodType('CASH')}
-              >
-                <Text style={styles.cashIcon}>💵</Text>
-                <Text style={[
-                  styles.paymentText,
-                  paymentMethodType === 'CASH' && styles.selectedPaymentText
-                ]}>Cash</Text>
-                {paymentMethodType === 'CASH' && <Check size={16} color="#F59E0B" />}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.paymentOption,
-                  paymentMethodType === 'EFT' && styles.selectedPayment
-                ]}
-                onPress={() => setPaymentMethodType('EFT')}
-              >
-                <Text style={styles.eftIcon}>🏦</Text>
-                <Text style={[
-                  styles.paymentText,
-                  paymentMethodType === 'EFT' && styles.selectedPaymentText
-                ]}>EFT Transfer</Text>
-                {paymentMethodType === 'EFT' && <Check size={16} color="#F59E0B" />}
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Card Details - Only show when Credit Card is selected */}
-          {paymentMethodType === 'CREDIT_CARD' && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Card Details</Text>
-              
-              {/* Card Number */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Card Number *</Text>
-                <View style={styles.inputContainer}>
-                  <CreditCard size={20} color="#6B7280" />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="1234 5678 9012 3456"
-                    value={cardDetails?.cardNumber || ''}
-                    onChangeText={(text) => {
-                      const formatted = InputFormatter.formatCardNumber(text);
-                      setCardDetails(prev => ({ ...prev, cardNumber: formatted }));
-                    }}
-                    placeholderTextColor="#9CA3AF"
-                    keyboardType="numeric"
-                    maxLength={19}
-                  />
-                </View>
-              </View>
-
-              {/* Name on Card */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Name on Card *</Text>
-                <View style={styles.inputContainer}>
-                  <User size={20} color="#6B7280" />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Enter name as it appears on card"
-                    value={cardDetails?.nameOnCard || ''}
-                    onChangeText={(text) => {
-                      setCardDetails(prev => ({ ...prev, nameOnCard: text }));
-                    }}
-                    placeholderTextColor="#9CA3AF"
-                    autoCapitalize="words"
-                  />
-                </View>
-              </View>
-
-              {/* Expiry Date and CVV */}
-              <View style={styles.row}>
-                <View style={styles.halfWidth}>
-                  <Text style={styles.inputLabel}>Expiry Date *</Text>
-                  <View style={styles.inputContainer}>
-                    <Calendar size={20} color="#6B7280" />
-                    <TextInput
-                      style={styles.input}
-                      placeholder="MM/YY"
-                      value={cardDetails?.expiryDate || ''}
-                      onChangeText={(text) => {
-                        const formatted = InputFormatter.formatExpiryDate(text);
-                        setCardDetails(prev => ({ ...prev, expiryDate: formatted }));
-                      }}
-                      placeholderTextColor="#9CA3AF"
-                      keyboardType="numeric"
-                      maxLength={5}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.halfWidth}>
-                  <Text style={styles.inputLabel}>CVV *</Text>
-                  <View style={styles.inputContainer}>
-                    <Lock size={20} color="#6B7280" />
-                    <TextInput
-                      style={styles.input}
-                      placeholder="123"
-                      value={cardDetails?.cvv || ''}
-                      onChangeText={(text) => {
-                        const formatted = InputFormatter.formatCvv(text);
-                        setCardDetails(prev => ({ ...prev, cvv: formatted }));
-                      }}
-                      placeholderTextColor="#9CA3AF"
-                      keyboardType="numeric"
-                      maxLength={3}
-                      secureTextEntry
-                    />
-                  </View>
-                </View>
-              </View>
-
-              {/* Bank Selection */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Bank *</Text>
-                <View style={styles.dropdownContainer}>
-                  <TouchableOpacity
-                    style={styles.dropdownButton}
-                    onPress={() => setShowBankDropdown(!showBankDropdown)}
-                  >
-                    <View style={styles.dropdownButtonContent}>
-                      <Building size={20} color="#6B7280" />
-                      <Text style={styles.dropdownButtonText}>
-                        {cardDetails?.bank ? getBankDisplayName(cardDetails.bank) : 'Select Bank'}
-                      </Text>
-                    </View>
-                    <ChevronDown size={20} color="#6B7280" />
-                  </TouchableOpacity>
-                  
-                  {showBankDropdown && (
-                    <View style={styles.dropdownList}>
-                      <FlatList
-                        data={getBankOptions()}
-                        keyExtractor={(item) => item.value}
-                        showsVerticalScrollIndicator={true}
-                        style={styles.dropdownScrollView}
-                        renderItem={({ item }) => (
-                          <TouchableOpacity
-                            style={[
-                              styles.dropdownItem,
-                              cardDetails?.bank === item.value && styles.selectedDropdownItem
-                            ]}
-                            onPress={() => {
-                              setCardDetails(prev => ({ ...prev, bank: item.value }));
-                              setShowBankDropdown(false);
-                            }}
-                          >
-                            <Text style={[
-                              styles.dropdownItemText,
-                              cardDetails?.bank === item.value && styles.selectedDropdownItemText
-                            ]}>
-                              {item.label}
-                            </Text>
-                          </TouchableOpacity>
-                        )}
-                      />
-                    </View>
-                  )}
-                </View>
-              </View>
-            </View>
-          )}
 
           {/* Order Processing Info */}
           <View style={styles.section}>
@@ -685,19 +449,6 @@ export default function CartScreen() {
       </SafeAreaView>
     </Modal>
 
-    {/* Payment Form Modal */}
-    <Modal
-      visible={showPaymentForm}
-      animationType="slide"
-      presentationStyle="pageSheet"
-    >
-      <PaymentForm
-        totalAmount={calculateTotal()}
-        onPaymentSubmit={handlePaymentSubmit}
-        onCancel={() => setShowPaymentForm(false)}
-        loading={orderLoading}
-      />
-    </Modal>
     </>
   );
 }
@@ -1025,38 +776,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#F59E0B',
-  },
-  paymentOptions: {
-    gap: 12,
-  },
-  paymentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-    borderWidth: 2,
-    borderColor: '#E5E7EB',
-    borderRadius: 12,
-    backgroundColor: '#F9FAFB',
-  },
-  selectedPayment: {
-    borderColor: '#F59E0B',
-    backgroundColor: '#FEF3C7',
-  },
-  paymentText: {
-    fontSize: 16,
-    color: '#6B7280',
-    marginLeft: 12,
-    flex: 1,
-  },
-  selectedPaymentText: {
-    color: '#92400E',
-    fontWeight: '600',
-  },
-  cashIcon: {
-    fontSize: 20,
-  },
-  eftIcon: {
-    fontSize: 20,
   },
   processInfo: {
     gap: 12,

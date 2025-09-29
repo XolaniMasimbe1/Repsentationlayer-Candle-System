@@ -41,9 +41,6 @@ const API_CONFIG = {
     ORDER: '/order',
     ORDER_ITEM: '/orderItem',
     
-    // Payment Management
-    PAYMENT: '/payment',
-    PAYMENT_METHOD: '/payment-method',
     
     // Invoice & Delivery
     INVOICE: '/invoice',
