@@ -158,11 +158,28 @@ class ProductApi {
   // Get all products
   async getAll() {
     try {
+      console.log('Fetching products from:', `${API_CONFIG.BASE_URL}/product/all`);
       const response = await fetch(`${API_CONFIG.BASE_URL}/product/all`);
+      
+      console.log('Response status:', response.status);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Error response:', errorText);
         throw new Error(`HTTP error! status: ${response.status}`);
       }
+      
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const htmlContent = await response.text();
+        console.error('Backend returned HTML instead of JSON:', htmlContent.substring(0, 200));
+        throw new Error('Backend returned HTML instead of JSON. Check if product endpoints are accessible.');
+      }
+      
       const products = await response.json();
+      console.log('Products loaded successfully:', products.length, 'products');
       
       // Transform products to include default image, rating, and manufacturer info
       return products.map(product => ({
@@ -175,7 +192,10 @@ class ProductApi {
       }));
     } catch (error) {
       console.error('Product API Error - getAll:', error);
-      throw new Error('Failed to fetch products');
+      if (error.message.includes('JSON Parse error')) {
+        throw new Error('Backend returned invalid JSON. Check if product endpoints are properly configured.');
+      }
+      throw new Error('Failed to fetch products: ' + error.message);
     }
   }
 

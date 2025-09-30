@@ -1,45 +1,53 @@
 import { useState, useEffect } from 'react';
-import { RetailStoreApi, AdminApi /*, DriverApi - TEMPORARILY DISABLED */ } from '../../services';
+import authService from '../services/AuthService';
 
 export function useAuth() {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    // Check for stored auth token or session
-    // This is a simplified version - in a real app you'd check AsyncStorage
-    setIsLoading(false);
+    checkAuthStatus();
   }, []);
 
-  const login = async (username, password, userType = 'store') => {
+  const checkAuthStatus = async () => {
     setIsLoading(true);
     try {
-      let result;
-      
-      // Call the appropriate API based on user type
-      if (userType === 'store') {
-        result = await RetailStoreApi.login({
-          user: { username, password }
-        });
-      } else if (userType === 'admin') {
-        result = await AdminApi.login({
-          user: { username, password }
-        });
+      const authData = await authService.getStoredAuthData();
+      if (authData) {
+        setUser(authData);
+        setIsAuthenticated(true);
       } else {
-        // DRIVER FUNCTIONALITY TEMPORARILY DISABLED
-        // } else if (userType === 'driver') {
-        //   result = await DriverApi.login({
-        //     user: { username, password }
-        //   });
-        // }
-        throw new Error('Invalid user type');
+        // Verify with backend
+        const isAuth = await authService.isAuthenticated();
+        if (isAuth) {
+          const currentUser = await authService.getCurrentUser();
+          if (currentUser) {
+            setUser(currentUser);
+            setIsAuthenticated(true);
+          }
+        }
       }
+    } catch (error) {
+      console.error('Auth status check error:', error);
+      setUser(null);
+      setIsAuthenticated(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const login = async (username, password, userType = 'retail_store') => {
+    setIsLoading(true);
+    try {
+      const result = await authService.login(username, password, userType);
       
-      if (result) {
+      if (result.success) {
         setUser(result.user);
+        setIsAuthenticated(true);
         return result;
       } else {
-        throw new Error('Login failed');
+        throw new Error(result.message || 'Login failed');
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -49,15 +57,48 @@ export function useAuth() {
     }
   };
 
-  const logout = () => {
-    setUser(null);
+  const logout = async () => {
+    setIsLoading(true);
+    try {
+      await authService.logout();
+      setUser(null);
+      setIsAuthenticated(false);
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Clear local state even if backend logout fails
+      setUser(null);
+      setIsAuthenticated(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const hasRole = async (role) => {
+    try {
+      return await authService.hasRole(role);
+    } catch (error) {
+      console.error('Role check error:', error);
+      return false;
+    }
+  };
+
+  const testRoleAccess = async (role) => {
+    try {
+      return await authService.testRoleAccess(role);
+    } catch (error) {
+      console.error('Role access test error:', error);
+      return { success: false, message: error.message };
+    }
   };
 
   return {
     user,
     isLoading,
+    isAuthenticated,
     login,
     logout,
-    isAuthenticated: !!user,
+    hasRole,
+    testRoleAccess,
+    checkAuthStatus,
   };
 }

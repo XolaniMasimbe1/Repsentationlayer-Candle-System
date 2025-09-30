@@ -41,9 +41,11 @@ import {
 import { Mail, Lock, User, Store, Shield, Truck, Eye, EyeOff } from 'lucide-react-native';
 import { RetailStoreApi, AdminApi, DriverApi, Province, getProvinceOptions } from '../../services';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../hooks/useAuth';
 
 export default function LoginScreen({ onLogin }) {
   const { setUser, setStoreInfo, loadStoreInfo } = useCart();
+  const { login: authLogin, isLoading: authLoading } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [userType, setUserType] = useState('store'); // 'store', 'admin', 'driver'
   const [showPassword, setShowPassword] = useState(false);
@@ -115,48 +117,38 @@ export default function LoginScreen({ onLogin }) {
   const handleSubmit = async () => {
     if (isLogin) {
       try {
-        let result;
-        
-        // Login based on user type
-        if (userType === 'store') {
-          result = await RetailStoreApi.login({
-            storeEmail: formData.username, // Backend expects storeEmail for login
-            passwordHash: formData.password
-          });
-        } else if (userType === 'admin') {
-          result = await AdminApi.login({
-            username: formData.username,
-            passwordHash: formData.password
-          });
-        } else if (userType === 'driver') {
-          result = await DriverApi.login({
-            username: formData.username,
-            passwordHash: formData.password
-          });
-        }
+        // Use new authentication system
+        const username = userType === 'store' ? formData.storeEmail : formData.username;
+        const userTypeMapping = {
+          'store': 'retail_store',
+          'admin': 'admin',
+          'driver': 'driver'
+        };
 
-        if (result) {
+        const result = await authLogin(username, formData.password, userTypeMapping[userType]);
+
+        if (result.success) {
           console.log('Login successful for', userType, ':', result);
           
           // Set user data based on type
           if (userType === 'store') {
-            setUser(result);
-            setStoreInfo(result);
+            setUser(result.user);
+            setStoreInfo(result.user);
           } else if (userType === 'admin') {
-            setUser(result);
+            setUser(result.user);
             // Admin doesn't have store info
           } else if (userType === 'driver') {
-            setUser(result);
+            setUser(result.user);
             // Driver doesn't have store info
           }
           
           onLogin();
         } else {
-          Alert.alert('Error', 'Invalid credentials');
+          Alert.alert('Error', result.message || 'Invalid credentials');
         }
       } catch (error) {
         console.error('Login error:', error);
-        Alert.alert('Error', 'Login failed. Please try again.');
+        Alert.alert('Error', error.message || 'Login failed. Please try again.');
       }
     } else {
       try {
