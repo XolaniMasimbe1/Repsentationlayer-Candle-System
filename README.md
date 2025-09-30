@@ -1,272 +1,228 @@
-# 🕯️ Candle Management System - Mobile App
+# Ezelina Candle System - Monorepo
 
-A comprehensive React Native mobile application for managing candle inventory, orders, and store operations with full RESTful API integration.
+A complete candle e-commerce system with mobile app, web app, and shared services.
 
-## 🚀 Features
+## 🏗️ Project Structure
 
-### 🔐 Authentication & Store Management
-- **Store Owner Registration**: Complete store registration with contact details
-- **User Login**: Secure authentication system
-- **Store Information**: Manage store details and contact information
-
-### 📦 Product Management
-- **Product Catalog**: Browse and search through candle products
-- **Product Details**: View scent, color, size, price, and stock information
-- **Stock Management**: Real-time inventory tracking
-- **Manufacturer Integration**: Link products to manufacturers
-
-### 🛒 Shopping Cart & Orders
-- **Smart Cart System**: Add/remove products with quantity controls
-- **Order Creation**: Seamless order placement with payment methods
-- **Order Tracking**: Real-time order status updates
-- **Order History**: Complete order management and status updates
-
-### 💳 Payment & Billing
-- **Multiple Payment Methods**: Cash, Credit Card, EFT
-- **Automatic Invoice Generation**: Integrated billing system
-- **Payment Processing**: Secure payment handling
-
-### 🚚 Delivery Management
-- **Delivery Tracking**: Monitor delivery status
-- **Status Updates**: Real-time delivery status management
-
-## 🏗️ Architecture
-
-### Frontend (React Native)
-- **Components**: Modular, reusable UI components
-- **Context API**: Centralized state management
-- **Hooks**: Custom hooks for API integration
-- **Navigation**: Tab-based navigation system
-
-### Backend Integration
-- **RESTful API**: Full integration with Spring Boot backend
-- **Real-time Updates**: Live data synchronization
-- **Error Handling**: Comprehensive error management
-- **Data Transformation**: Backend data to mobile-friendly format
-
-## 📱 Screens & Components
-
-### Main Screens
-1. **Home (Products)**: Product catalog with search and filtering
-2. **Cart**: Shopping cart management and checkout
-3. **Orders**: Order tracking and management
-4. **Profile**: User and store information
-
-### Key Components
-- `ProductCard`: Enhanced product display with cart integration
-- `ProductManagement`: Store owner product management
-- `LoginScreen`: Authentication and registration
-- `CartContext`: Centralized cart and order management
-
-## 🔧 Technical Implementation
-
-### API Service (`services/api.js`)
-```javascript
-// Comprehensive API integration
-- Authentication endpoints
-- Product management
-- Order processing
-- Payment handling
-- Delivery tracking
-- Store management
+```
+candle-system-monorepo/
+├── mobile-app/          # React Native mobile application
+├── web-app/            # React web application  
+├── services/           # Shared API services
+└── package.json        # Root package.json for monorepo management
 ```
 
-### State Management (`context/CartContext.js`)
-```javascript
-// Centralized state management
-- Cart operations
-- Order management
-- Store information
-- User data
-- Real-time updates
-```
-
-### Enhanced Components
-- **ProductCard**: Shows cart status, quantity controls
-- **Cart Screen**: Integrated order creation
-- **Orders Screen**: Real-time status updates
-- **Product Management**: Full CRUD operations
-
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js (v16 or higher)
-- React Native development environment
-- Android Studio / Xcode for mobile development
+- Node.js >= 16.0.0
+- npm >= 8.0.0
+- For mobile development: Expo CLI
 
 ### Installation
+
+1. **Clone and setup the monorepo:**
 ```bash
-# Clone the repository
-git clone <repository-url>
-
-# Install dependencies
-npm install
-# or
-yarn install
-
-# Start the development server
-npm start
-# or
-yarn start
+git clone <your-repo-url>
+cd candle-system-monorepo
+npm run setup
 ```
 
-### Configuration
-1. Update `services/api.js` with your backend URL
-2. Ensure your Spring Boot backend is running
-3. Configure your mobile development environment
+2. **Start development servers:**
 
-## 🔌 API Endpoints
+**Mobile App (React Native):**
+```bash
+npm run mobile
+# or
+npm run dev:mobile
+```
 
-### Authentication
-- `POST /auth/login` - User login
-- `POST /auth/register/store` - Store registration
+**Web App (React):**
+```bash
+npm run web
+# or
+npm run dev:web
+```
 
-### Products
-- `GET /product/all` - Get all products
-- `POST /product/create` - Create new product
-- `PUT /product/update` - Update product
-- `GET /product/read/{id}` - Get product by ID
+**Both apps simultaneously:**
+```bash
+npm run both
+# or
+npm run dev:both
+```
 
-### Orders
-- `POST /order/create` - Create new order
-- `GET /order/all` - Get all orders
-- `GET /order/store/{storeNumber}` - Get orders by store
-- `PUT /order/update` - Update order status
+## 📱 Mobile App (React Native)
 
-### Payments
-- `POST /payment/create` - Create payment
-- `POST /payment-method/create` - Create payment method
+- **Framework:** React Native with Expo
+- **Navigation:** Expo Router
+- **State Management:** React Context
+- **UI Components:** Custom components with Lucide icons
 
-### Delivery
-- `POST /delivery/create` - Create delivery
-- `GET /delivery/all` - Get all deliveries
-
-## 📊 Data Flow
-
-1. **User Authentication** → Store information loaded
-2. **Product Loading** → Products fetched from API
-3. **Cart Operations** → Local state management
-4. **Order Creation** → Complete order with all entities
-5. **Status Updates** → Real-time order tracking
-
-## 🎯 Key Features
-
-### Smart Cart System
-- Automatic quantity management
-- Real-time price calculations
-- Stock validation
-- Seamless checkout process
-
-### Order Management
-- Complete order lifecycle
-- Status tracking
-- Payment integration
-- Delivery management
-
-### Product Management
-- Full CRUD operations
-- Manufacturer integration
-- Stock management
-- Search and filtering
-
-## 🔒 Security Features
-
-- Secure API communication
-- Input validation
-- Error handling
+### Features:
+- Product catalog with search
+- Shopping cart functionality
 - User authentication
-- Data sanitization
+- Order management
+- Admin dashboard
 
-## 📱 Mobile-First Design
+### Development:
+```bash
+cd mobile-app
+npm start          # Start Expo development server
+npm run dev        # Start with telemetry disabled
+npm run build:web   # Build for web
+```
 
-- Responsive UI components
-- Touch-friendly interfaces
-- Native mobile patterns
-- Performance optimization
-- Offline capability support
+## 🌐 Web App (React)
 
-## 🧪 Testing
+- **Framework:** React with Create React App
+- **Routing:** React Router DOM
+- **State Management:** React Context
+- **UI Components:** Custom CSS with Lucide icons
 
-### API Testing
-- All endpoints tested with backend
-- Error handling validation
-- Data transformation verification
-- Performance testing
+### Features:
+- Responsive design
+- Product catalog with search
+- Shopping cart functionality
+- User authentication
+- Order management
+- Admin dashboard
 
-### Component Testing
-- UI component validation
-- State management testing
-- User interaction testing
-- Cross-platform compatibility
+### Development:
+```bash
+cd web-app
+npm start          # Start development server
+npm run build      # Build for production
+```
+
+## 🔧 Services (Shared API Layer)
+
+- **HTTP Client:** Axios
+- **Configuration:** Centralized API config
+- **Endpoints:** All backend API integrations
+
+### Available Services:
+- `ProductApi` - Product management
+- `OrderApi` - Order management
+- `RetailStoreApi` - User/Store management
+- `AdminApi` - Admin operations
+- `DriverApi` - Driver management
+- `InvoiceApi` - Invoice operations
+- `DeliveryApi` - Delivery management
+- `ManufactureApi` - Manufacturer management
+
+### Usage in Apps:
+```javascript
+import { ProductApi, OrderApi } from '../services';
+
+// Get all products
+const products = await ProductApi.getAll();
+
+// Create an order
+const order = await OrderApi.create(orderData);
+```
+
+## 🛠️ Available Scripts
+
+### Root Level Commands:
+```bash
+npm run setup          # Install all dependencies
+npm run mobile         # Start mobile app
+npm run web           # Start web app
+npm run both          # Start both apps
+npm run build:all     # Build both apps
+npm run clean         # Clean node_modules
+npm run clean:all     # Clean everything including build files
+```
+
+### Individual App Commands:
+```bash
+# Mobile App
+npm run dev:mobile    # Start mobile development
+npm run build:mobile  # Build mobile app
+
+# Web App  
+npm run dev:web       # Start web development
+npm run build:web    # Build web app
+```
+
+## 🔧 Configuration
+
+### API Configuration
+Update the API base URL in `services/config.js`:
+```javascript
+const API_CONFIG = {
+  BASE_URL: 'http://your-backend-url:port/CandleSystem',
+  // ... other config
+};
+```
+
+### Mobile App Configuration
+- Update `mobile-app/app.json` for app metadata
+- Configure Expo settings in `mobile-app/package.json`
+
+### Web App Configuration
+- Update `web-app/public/manifest.json` for PWA settings
+- Configure build settings in `web-app/package.json`
+
+## 📦 Dependencies
+
+### Shared Dependencies:
+- `axios` - HTTP client for API calls
+- `lucide-react` / `lucide-react-native` - Icon library
+
+### Mobile App Dependencies:
+- `expo` - React Native framework
+- `expo-router` - File-based routing
+- `react-native` - Mobile framework
+
+### Web App Dependencies:
+- `react` - Web framework
+- `react-dom` - DOM rendering
+- `react-router-dom` - Web routing
+- `react-scripts` - Build tools
 
 ## 🚀 Deployment
 
-### Development
+### Mobile App:
 ```bash
-# Start Metro bundler
-npm start
-
-# Run on Android
-npm run android
-
-# Run on iOS
-npm run ios
+cd mobile-app
+npm run build:web    # Build for web deployment
 ```
 
-### Production Build
+### Web App:
 ```bash
-# Android APK
-cd android && ./gradlew assembleRelease
-
-# iOS Archive
-# Use Xcode for iOS production builds
+cd web-app
+npm run build        # Build for production
+# Deploy the 'build' folder to your hosting service
 ```
 
-## 📈 Performance Optimization
+## 🤝 Development Workflow
 
-- Lazy loading of components
-- Efficient state management
-- Optimized API calls
-- Image optimization
-- Memory management
+1. **Make changes to shared services** - Update API calls, add new endpoints
+2. **Test in both apps** - Ensure changes work in mobile and web
+3. **Update documentation** - Keep README and code comments updated
+4. **Build and test** - Run build commands to ensure everything works
 
-## 🔮 Future Enhancements
+## 📝 Notes
 
-- Push notifications
-- Offline mode
-- Advanced analytics
-- Multi-language support
-- Dark mode
-- Advanced filtering
-- Barcode scanning
-- Inventory alerts
+- Both apps share the same API services from the `services/` directory
+- Mobile app uses React Native components, web app uses HTML/CSS
+- State management is handled by React Context in both apps
+- API configuration is centralized in `services/config.js`
+- Both apps support the same features with platform-appropriate UI
 
-## 🤝 Contributing
+## 🐛 Troubleshooting
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+### Common Issues:
 
-## 📄 License
+1. **Port conflicts:** Make sure ports 3000 (web) and 8081 (mobile) are available
+2. **API connection:** Verify the backend URL in `services/config.js`
+3. **Dependencies:** Run `npm run clean && npm run setup` to reinstall everything
+4. **Mobile issues:** Clear Expo cache with `expo start -c`
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🆘 Support
-
-For support and questions:
-- Create an issue in the repository
-- Contact the development team
-- Check the documentation
-
-## 🎉 Acknowledgments
-
-- Spring Boot backend team
-- React Native community
-- UI/UX design team
-- Testing and QA team
-
----
-
-**Built with ❤️ for efficient candle business management**
+### Getting Help:
+- Check the individual app README files
+- Review the services documentation
+- Check console logs for API errors
+- Verify network connectivity to backend
