@@ -16,7 +16,7 @@ candle-system-monorepo/
 
 ### Prerequisites
 - Node.js >= 16.0.0
-- npm >= 8.0.0
+- Yarn >= 1.22.0
 - For mobile development: Expo CLI
 
 ### Installation
@@ -25,30 +25,30 @@ candle-system-monorepo/
 ```bash
 git clone <your-repo-url>
 cd candle-system-monorepo
-npm run setup
+yarn install
 ```
 
 2. **Start development servers:**
 
 **Mobile App (React Native):**
 ```bash
-npm run mobile
+yarn run mobile
 # or
-npm run dev:mobile
+yarn run dev:mobile
 ```
 
 **Web App (React):**
 ```bash
-npm run web
+yarn run web
 # or
-npm run dev:web
+yarn run dev:web
 ```
 
 **Both apps simultaneously:**
 ```bash
-npm run both
+yarn run both
 # or
-npm run dev:both
+yarn run dev:both
 ```
 
 ## 📱 Mobile App (React Native)
@@ -68,9 +68,9 @@ npm run dev:both
 ### Development:
 ```bash
 cd mobile-app
-npm start          # Start Expo development server
-npm run dev        # Start with telemetry disabled
-npm run build:web   # Build for web
+yarn start         # Start Expo development server
+yarn run dev       # Start with telemetry disabled
+yarn run build:web  # Build for web
 ```
 
 ## 🌐 Web App (React)
@@ -91,8 +91,8 @@ npm run build:web   # Build for web
 ### Development:
 ```bash
 cd web-app
-npm start          # Start development server
-npm run build      # Build for production
+yarn start         # Start development server
+yarn run build     # Build for production
 ```
 
 ## 🔧 Services (Shared API Layer)
@@ -126,24 +126,24 @@ const order = await OrderApi.create(orderData);
 
 ### Root Level Commands:
 ```bash
-npm run setup          # Install all dependencies
-npm run mobile         # Start mobile app
-npm run web           # Start web app
-npm run both          # Start both apps
-npm run build:all     # Build both apps
-npm run clean         # Clean node_modules
-npm run clean:all     # Clean everything including build files
+yarn install          # Install all dependencies
+yarn run mobile       # Start mobile app
+yarn run web          # Start web app
+yarn run both         # Start both apps
+yarn run build:all    # Build both apps
+yarn run clean        # Clean node_modules
+yarn run clean:all    # Clean everything including build files
 ```
 
 ### Individual App Commands:
 ```bash
 # Mobile App
-npm run dev:mobile    # Start mobile development
-npm run build:mobile  # Build mobile app
+yarn run dev:mobile   # Start mobile development
+yarn run build:mobile # Build mobile app
 
 # Web App  
-npm run dev:web       # Start web development
-npm run build:web    # Build web app
+yarn run dev:web      # Start web development
+yarn run build:web   # Build web app
 ```
 
 ## 🔧 Configuration
@@ -187,13 +187,13 @@ const API_CONFIG = {
 ### Mobile App:
 ```bash
 cd mobile-app
-npm run build:web    # Build for web deployment
+yarn run build:web   # Build for web deployment
 ```
 
 ### Web App:
 ```bash
 cd web-app
-npm run build        # Build for production
+yarn run build       # Build for production
 # Deploy the 'build' folder to your hosting service
 ```
 
@@ -218,7 +218,7 @@ npm run build        # Build for production
 
 1. **Port conflicts:** Make sure ports 3000 (web) and 8081 (mobile) are available
 2. **API connection:** Verify the backend URL in `services/config.js`
-3. **Dependencies:** Run `npm run clean && npm run setup` to reinstall everything
+3. **Dependencies:** Run `yarn run clean && yarn install` to reinstall everything
 4. **Mobile issues:** Clear Expo cache with `expo start -c`
 
 ### Getting Help:
