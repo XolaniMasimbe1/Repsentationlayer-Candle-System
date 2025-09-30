@@ -100,13 +100,9 @@ A comprehensive React Native mobile application for managing candle inventory, o
 git clone <repository-url>
 
 # Install dependencies
-npm install
-# or
 yarn install
 
 # Start the development server
-npm start
-# or
 yarn start
 ```
 
@@ -204,13 +200,13 @@ yarn start
 ### Development
 ```bash
 # Start Metro bundler
-npm start
+yarn start
 
 # Run on Android
-npm run android
+yarn run android
 
 # Run on iOS
-npm run ios
+yarn run ios
 ```
 
 ### Production Build
