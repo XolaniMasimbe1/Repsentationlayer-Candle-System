@@ -177,6 +177,9 @@ class RetailStoreApi {
   // Login retail store
   async login(loginData) {
     try {
+      console.log('Attempting login at:', `${API_CONFIG.BASE_URL}/store/login`);
+      console.log('Login data:', loginData);
+      
       const response = await fetch(`${API_CONFIG.BASE_URL}/store/login`, {
         method: 'POST',
         headers: {
@@ -185,14 +188,41 @@ class RetailStoreApi {
         body: JSON.stringify(loginData),
       });
       
+      console.log('Login response status:', response.status);
+      console.log('Login response headers:', Object.fromEntries(response.headers.entries()));
+      
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Login failed');
+        const errorText = await response.text();
+        console.error('Login error response:', errorText);
+        
+        // Handle specific error cases
+        if (response.status === 401) {
+          throw new Error('Invalid credentials. Please check your email and password.');
+        } else if (response.status === 404) {
+          throw new Error('Store not found. Please check your email address.');
+        } else if (response.status === 400) {
+          throw new Error('Invalid login data. Please check all fields.');
+        } else {
+          throw new Error(`Login failed with status ${response.status}`);
+        }
       }
       
-      return await response.json();
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const htmlContent = await response.text();
+        console.error('Backend returned HTML instead of JSON:', htmlContent.substring(0, 200));
+        throw new Error('Backend returned HTML instead of JSON. Check if login endpoints are accessible.');
+      }
+      
+      const result = await response.json();
+      console.log('Login successful:', result);
+      return result;
     } catch (error) {
       console.error('RetailStore API Error - login:', error);
+      if (error.message.includes('JSON Parse error')) {
+        throw new Error('Backend returned invalid JSON. Check if login endpoints are properly configured.');
+      }
       throw new Error(error.message || 'Login failed');
     }
   }
@@ -343,7 +373,17 @@ class RetailStoreApi {
         } catch (e) {
           errorData = { message: errorText };
         }
-        throw new Error(errorData.message || `Registration failed with status ${response.status}`);
+        
+        // Handle specific error cases
+        if (response.status === 400) {
+          throw new Error('Invalid registration data. Please check all fields.');
+        } else if (response.status === 409) {
+          throw new Error('Store email already exists. Please use a different email.');
+        } else if (response.status === 401) {
+          throw new Error('Registration endpoint is not accessible. Please contact support.');
+        } else {
+          throw new Error(errorData.message || `Registration failed with status ${response.status}`);
+        }
       }
       
       const result = await response.json();

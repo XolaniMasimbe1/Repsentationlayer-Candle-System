@@ -24,7 +24,7 @@
 
 const API_CONFIG = {
   // Base URL for the backend API
-  BASE_URL: 'http://192.168.11.159:8080/CandleSystem',
+  BASE_URL: 'http://192.168.3.51:8080/CandleSystem',
   
   // API Endpoints (matching backend controller mappings)
   ENDPOINTS: {
