@@ -10,6 +10,7 @@ export { default as ManufactureApi } from './ManufactureApi';
 export { default as OrderItemApi } from './OrderItemApi';
 export { default as ContactPersonApi } from './ContactPersonApi';
 export { default as AddressApi } from './AddressApi';
+export { default as EmailValidator } from './EmailValidator';
 
 // Export the centralized configuration
 export { default as API_CONFIG } from './config';

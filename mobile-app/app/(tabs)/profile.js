@@ -161,21 +161,21 @@ export default function ProfileScreen() {
               // Clear all state first
               logout();
               
-              // Force navigation to login screen with reset
-              console.log('Navigating to login screen...');
-              router.replace('/login');
+              // Navigate to home page with products after logout
+              console.log('Navigating to home page...');
+              router.replace('/');
               
-              // Additional navigation to ensure we're at the login screen
+              // Additional navigation to ensure we're at the home page
               setTimeout(() => {
-                console.log('Forcing navigation to login screen...');
-                router.replace('/login');
+                console.log('Forcing navigation to home page...');
+                router.replace('/');
               }, 200);
               
               console.log('User logged out successfully');
             } catch (error) {
               console.error('Error during logout:', error);
-              // Fallback: try to navigate again
-              router.replace('/login');
+              // Fallback: try to navigate to home page
+              router.replace('/');
             }
           }
         },

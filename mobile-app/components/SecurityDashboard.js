@@ -24,6 +24,7 @@ import {
   ActivityIndicator,
   RefreshControl
 } from 'react-native';
+import { router } from 'expo-router';
 import { 
   Shield, 
   CheckCircle, 
@@ -83,6 +84,8 @@ export default function SecurityDashboard() {
           onPress: async () => {
             try {
               await logout();
+              // Navigate to home page with products after logout
+              router.replace('/');
             } catch (error) {
               console.error('Logout error:', error);
               Alert.alert('Error', 'Failed to logout. Please try again.');

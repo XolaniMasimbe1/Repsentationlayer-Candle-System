@@ -272,14 +272,8 @@ export function CartProvider({ children }) {
     
     console.log('CartContext - User logged out, all state cleared');
     
-    // Navigate to login page after logout
-    setTimeout(() => {
-      console.log('CartContext - Navigating to login page after logout');
-      // Import router dynamically to avoid circular dependencies
-      import('expo-router').then(({ router }) => {
-        router.replace('/auth/login');
-      });
-    }, 100);
+    // Note: Navigation should be handled by the component that calls logout
+    // This avoids circular dependency issues with expo-router
   };
 
   return (

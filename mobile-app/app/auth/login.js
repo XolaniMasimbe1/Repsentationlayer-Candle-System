@@ -70,16 +70,16 @@ export default function LoginPage() {
         if (userType === 'store') {
           setUser(result);
           setStoreInfo(result);
-          // Navigate back to home for store users
-          router.back();
+          // Navigate to home page with products for store users
+          router.replace('/');
         } else if (userType === 'admin') {
           setUser(result);
           // Navigate to admin dashboard for admin users
           router.replace('/admin-dashboard');
         } else if (userType === 'driver') {
           setUser(result);
-          // Navigate back to home for driver users
-          router.back();
+          // Navigate to home page with products for driver users
+          router.replace('/');
         }
       } else {
         Alert.alert('Error', 'Invalid credentials');
@@ -92,19 +92,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleForgotPassword = () => {
-    Alert.alert(
-      'Forgot Password',
-      'Please contact support to reset your password:\n\nEmail: support@ezelinacandle.com\nPhone: +27 11 123 4567',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Email Support', 
-          onPress: () => Linking.openURL('mailto:support@ezelinacandle.com')
-        }
-      ]
-    );
-  };
 
   const goToRegister = () => {
     router.push('/auth/register');
@@ -203,10 +190,6 @@ export default function LoginPage() {
             </TouchableOpacity>
           </View>
 
-          {/* Forgot Password */}
-          <TouchableOpacity onPress={handleForgotPassword} style={styles.forgotPassword}>
-            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-          </TouchableOpacity>
 
           {/* Login Button */}
           <TouchableOpacity 

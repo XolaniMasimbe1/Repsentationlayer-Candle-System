@@ -176,9 +176,6 @@ class OrderApi {
     try {
       console.log('Creating complete order with data:', orderData);
       
-      // Import the specific APIs
-      const { DeliveryApi, InvoiceApi } = await import('./index.js');
-      
       // Create delivery with ONLY the fields the backend accepts
       let delivery;
       try {
