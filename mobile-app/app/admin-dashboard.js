@@ -117,7 +117,8 @@ export default function AdminDashboard() {
           style: 'destructive',
           onPress: () => {
             logout();
-            // The logout function in CartContext will handle the redirect to login
+            // Navigate to home page with products after logout
+            router.replace('/');
           }
         }
       ]

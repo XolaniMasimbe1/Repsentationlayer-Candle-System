@@ -28,7 +28,6 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Redirect } from 'expo-router';
-import LoginScreen from '../components/LoginScreen';
 import { useCart } from '../context/CartContext';
 
 export default function IndexScreen() {
