@@ -37,6 +37,7 @@ import {
   RefreshControl,
   Alert,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { Package, Truck, CreditCard, FileText, Clock, CheckCircle, XCircle, AlertCircle, MapPin, Eye } from 'lucide-react-native';
 import { useCart } from '@/context/CartContext';
@@ -60,7 +61,7 @@ export default function OrdersScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (store?.storeNumber) {
+    if (store?.storeId) {
       loadOrders();
     }
   }, [store]);
@@ -138,6 +139,15 @@ export default function OrdersScreen() {
           <Text style={styles.detailsTitle}>Order Items</Text>
           {order.orderItems?.map((item, index) => (
             <View key={index} style={styles.orderItem}>
+              {/* Product Image */}
+              {item.product?.imageData && (
+                <Image 
+                  source={{ uri: `data:image/jpeg;base64,${item.product.imageData}` }}
+                  style={styles.productImage}
+                  resizeMode="cover"
+                />
+              )}
+              
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName}>
                   {item.product?.name || 'Product'}
@@ -271,6 +281,14 @@ export default function OrdersScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>Ezelina Candle Orders</Text>
         <Text style={styles.subtitle}>Track your premium candle orders</Text>
+        
+        {/* Debug Information */}
+        <View style={styles.debugContainer}>
+          <Text style={styles.debugText}>Debug Info:</Text>
+          <Text style={styles.debugText}>Store ID: {store?.storeId || 'No Store ID'}</Text>
+          <Text style={styles.debugText}>Orders Count: {orders?.length || 0}</Text>
+          <Text style={styles.debugText}>Loading: {loading ? 'Yes' : 'No'}</Text>
+        </View>
       </View>
 
       <ScrollView 
@@ -411,6 +429,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#F3F4F6',
+  },
+  productImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    marginRight: 12,
   },
   itemInfo: {
     flex: 1,
@@ -570,6 +594,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#6B7280',
     textAlign: 'center',
+  },
+  debugContainer: {
+    backgroundColor: '#F3F4F6',
+    padding: 10,
+    marginTop: 10,
+    borderRadius: 8,
+  },
+  debugText: {
+    fontSize: 12,
+    color: '#374151',
+    marginBottom: 2,
   },
 
 });

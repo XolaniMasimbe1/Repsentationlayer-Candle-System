@@ -190,6 +190,14 @@ export default function LoginPage() {
             </TouchableOpacity>
           </View>
 
+          {/* Forgot Password Link */}
+          <TouchableOpacity 
+            style={styles.forgotPassword}
+            onPress={() => router.push('/auth/forgot-password')}
+          >
+            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+          </TouchableOpacity>
+
 
           {/* Login Button */}
           <TouchableOpacity 

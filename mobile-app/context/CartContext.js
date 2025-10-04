@@ -148,11 +148,21 @@ export function CartProvider({ children }) {
   };
 
   const loadOrders = async () => {
-    if (!store?.storeNumber) return;
+    console.log('loadOrders called with store:', store);
+    if (!store?.storeId) {
+      console.log('No store ID found, cannot load orders');
+      return;
+    }
     
+    console.log('Loading orders for store ID:', store.storeId);
     setLoading(true);
     try {
-      const storeOrders = await OrderApi.getOrdersByStoreNumber(store.storeNumber);
+      // First test the connection
+      console.log('Testing store orders connection...');
+      await OrderApi.testStoreOrders(store.storeId);
+      
+      const storeOrders = await OrderApi.getOrdersByStoreId(store.storeId);
+      console.log('Orders loaded successfully:', storeOrders);
       setOrders(storeOrders);
     } catch (error) {
       console.error('Error loading orders:', error);
@@ -199,9 +209,9 @@ export function CartProvider({ children }) {
     setStore(storeInfo);
   };
 
-  const loadStoreInfo = async (storeNumber) => {
+  const loadStoreInfo = async (storeId) => {
     try {
-      const storeData = await RetailStoreApi.readByStoreNumber(storeNumber);
+      const storeData = await RetailStoreApi.read(storeId);
       console.log('Loading store info:', storeData);
       setStore(storeData);
       return storeData;

@@ -135,17 +135,55 @@ class OrderApi {
     }
   }
 
-  // Get orders by store number
-  async getOrdersByStoreNumber(storeNumber) {
+  // Get orders by store ID
+  async getOrdersByStoreId(storeId) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/order/store/${storeNumber}`);
+      console.log('OrderApi.getOrdersByStoreId called with storeId:', storeId);
+      console.log('API URL:', `${API_CONFIG.BASE_URL}/order/store/${storeId}`);
+      
+      const response = await fetch(`${API_CONFIG.BASE_URL}/order/store/${storeId}`);
+      console.log('Response status:', response.status);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error Response:', errorText);
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const orders = await response.json();
+      console.log('Orders received from API:', orders);
+      return orders;
+    } catch (error) {
+      console.error('Order API Error - getOrdersByStoreId:', error);
+      throw new Error('Failed to fetch orders by store');
+    }
+  }
+
+  // Get order with product images
+  async getOrderWithImages(orderNumber) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/order/with-images/${orderNumber}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       return await response.json();
     } catch (error) {
-      console.error('Order API Error - getOrdersByStoreNumber:', error);
-      throw new Error('Failed to fetch orders by store');
+      console.error('Order API Error - getOrderWithImages:', error);
+      throw new Error('Failed to fetch order with images');
+    }
+  }
+
+  // Test endpoint to debug store orders
+  async testStoreOrders(storeId) {
+    try {
+      console.log('Testing store orders for storeId:', storeId);
+      const response = await fetch(`${API_CONFIG.BASE_URL}/order/test/${storeId}`);
+      const result = await response.text();
+      console.log('Test result:', result);
+      return result;
+    } catch (error) {
+      console.error('Test API Error:', error);
+      throw error;
     }
   }
 
@@ -328,10 +366,10 @@ class OrderApi {
   }
 
   // Get order summary for dashboard
-  async getOrderSummary(storeNumber = null) {
+  async getOrderSummary(storeId = null) {
     try {
-      const orders = storeNumber ? 
-        await this.getOrdersByStoreNumber(storeNumber) : 
+      const orders = storeId ? 
+        await this.getOrdersByStoreId(storeId) : 
         await this.getAll();
       
       const summary = {
