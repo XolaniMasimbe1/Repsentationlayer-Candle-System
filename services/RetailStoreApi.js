@@ -311,18 +311,37 @@ class RetailStoreApi {
       console.log('Login response headers:', Object.fromEntries(response.headers.entries()));
       
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Login error response:', errorText);
+        let errorMessage = 'Login failed. Please try again.';
         
-        // Handle specific error cases
-        if (response.status === 401) {
-          throw new Error('Invalid credentials. Please check your email and password.');
-        } else if (response.status === 404) {
-          throw new Error('Store not found. Please check your email address.');
-        } else if (response.status === 400) {
-          throw new Error('Invalid login data. Please check all fields.');
-        } else {
-          throw new Error(`Login failed with status ${response.status}`);
+        try {
+          const errorData = await response.json();
+          console.error('Login error response:', errorData);
+          
+          // Handle specific error cases based on status and response
+          if (response.status === 403 && errorData.error && errorData.error.includes('blocked')) {
+            throw new Error('Account is blocked. Please contact administrator.');
+          } else if (response.status === 400 && errorData.error && errorData.error.includes('Invalid credentials')) {
+            throw new Error('Invalid credentials');
+          } else if (response.status === 404) {
+            throw new Error('Store not found. Please check your email address.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid login data. Please check all fields.');
+          } else if (errorData.error) {
+            throw new Error(errorData.error);
+          } else {
+            throw new Error(`Login failed with status ${response.status}`);
+          }
+        } catch (parseError) {
+          // If JSON parsing fails, use status-based error handling
+          if (response.status === 403) {
+            throw new Error('Account is blocked. Please contact administrator.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid credentials');
+          } else if (response.status === 404) {
+            throw new Error('Store not found. Please check your email address.');
+          } else {
+            throw new Error(`Login failed with status ${response.status}`);
+          }
         }
       }
       

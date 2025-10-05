@@ -86,7 +86,19 @@ export default function LoginPage() {
       }
     } catch (error) {
       console.error('Login error:', error);
-      Alert.alert('Error', 'Login failed. Please try again.');
+      
+      // Handle specific error cases
+      if (error.message.includes('Account is blocked')) {
+        Alert.alert('Account Blocked', 'Your account has been blocked. Please contact the administrator for assistance.');
+      } else if (error.message.includes('Invalid credentials')) {
+        Alert.alert('Invalid Credentials', 'Invalid email or password. Please check your credentials and try again.');
+      } else if (error.message.includes('Store not found') || error.message.includes('not found')) {
+        Alert.alert('Account Not Found', 'No account found with this email address. Please check your email or create a new account.');
+      } else if (error.message.includes('Invalid login data')) {
+        Alert.alert('Invalid Data', 'Please check all fields and try again.');
+      } else {
+        Alert.alert('Login Failed', 'Unable to sign in. Please check your internet connection and try again.');
+      }
     } finally {
       setLoading(false);
     }

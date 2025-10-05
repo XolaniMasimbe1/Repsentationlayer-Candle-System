@@ -33,8 +33,14 @@ export const ValidationHelper = {
     if (ValidationHelper.isNullOrEmpty(password)) {
       return false;
     }
-    // At least 8 characters, at least one letter and one number
-    return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+    // At least 8 characters, uppercase, lowercase, number, and special character
+    const minLength = password.length >= 8;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumbers = /\d/.test(password);
+    const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(password);
+    
+    return minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar;
   },
 
   isValidStoreName: (storeName) => {

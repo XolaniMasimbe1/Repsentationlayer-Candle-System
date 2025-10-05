@@ -98,74 +98,99 @@ export default function OrdersScreen() {
 
 
 
-  const renderOrderCard = (order) => (
-    <TouchableOpacity
-      key={order.orderNumber}
-      style={styles.orderCard}
-      onPress={() => setSelectedOrder(selectedOrder === order.orderNumber ? null : order.orderNumber)}
-    >
-      <View style={styles.orderHeader}>
-        <View style={styles.orderInfo}>
-          <Text style={styles.orderNumber}>Order #{order.orderNumber}</Text>
-          <Text style={styles.orderDate}>
-            {new Date(order.orderDate || Date.now()).toLocaleDateString()}
-          </Text>
+  const renderOrderCard = (order) => {
+    // Ensure we have order items - if not, try to get them from the order
+    let orderItems = order.orderItems || [];
+    if (orderItems.length === 0 && order.orderItems) {
+      orderItems = order.orderItems;
+    }
+    
+    return (
+      <TouchableOpacity
+        key={order.orderNumber}
+        style={styles.orderCard}
+        onPress={() => setSelectedOrder(selectedOrder === order.orderNumber ? null : order.orderNumber)}
+      >
+        <View style={styles.orderHeader}>
+          <View style={styles.orderInfo}>
+            <Text style={styles.orderNumber}>Order #{order.orderNumber}</Text>
+            <Text style={styles.orderDate}>
+              {new Date(order.orderDate || Date.now()).toLocaleDateString()}
+            </Text>
+          </View>
+          <View style={styles.statusContainer}>
+            {getStatusIcon(order.orderStatus)}
+            <Text style={[
+              styles.statusText, 
+              { color: getOrderStatusColor(order.orderStatus) }
+            ]}>
+              {getOrderStatusText(order.orderStatus)}
+            </Text>
+          </View>
         </View>
-        <View style={styles.statusContainer}>
-          {getStatusIcon(order.orderStatus)}
-          <Text style={[
-            styles.statusText, 
-            { color: getOrderStatusColor(order.orderStatus) }
-          ]}>
-            {getOrderStatusText(order.orderStatus)}
-          </Text>
-        </View>
-      </View>
 
-      <View style={styles.orderSummary}>
-        <Text style={styles.totalAmount}>
-          R{order.invoice?.totalAmount?.toFixed(2) || '0.00'}
-        </Text>
+        <View style={styles.orderSummary}>
+          <Text style={styles.totalAmount}>
+            R{order.invoice?.totalAmount?.toFixed(2) || '0.00'}
+          </Text>
         <Text style={styles.itemCount}>
-          {order.orderItems?.length || 0} item(s)
+          {orderItems.length} product{orderItems.length !== 1 ? 's' : ''} in this order
         </Text>
-      </View>
+        </View>
 
       {selectedOrder === order.orderNumber && (
         <View style={styles.orderDetails}>
           <View style={styles.detailsDivider} />
           
+          {/* Order Summary */}
+          <View style={styles.orderSummarySection}>
+            <Text style={styles.orderSummaryTitle}>Order Summary</Text>
+            <Text style={styles.orderSummaryText}>
+              This order contains {orderItems.length} product{orderItems.length !== 1 ? 's' : ''}:
+            </Text>
+          </View>
+          
           {/* Order Items */}
-          <Text style={styles.detailsTitle}>Order Items</Text>
-          {order.orderItems?.map((item, index) => (
-            <View key={index} style={styles.orderItem}>
-              {/* Product Image */}
-              {item.product?.imageData && (
-                <Image 
-                  source={{ uri: `data:image/jpeg;base64,${item.product.imageData}` }}
-                  style={styles.productImage}
-                  resizeMode="cover"
-                />
-              )}
-              
-              <View style={styles.itemInfo}>
-                <Text style={styles.itemName}>
-                  {item.product?.name || 'Product'}
-                </Text>
-                <Text style={styles.itemVariant}>
-                  {item.product?.scent} • {item.product?.color} • {item.product?.size}
-                </Text>
-              </View>
-              <View style={styles.itemPricing}>
-                <Text style={styles.itemQuantityPrice}>
-                  {item.quantity}x R{item.unitPrice || item.product?.price || '0.00'}
-                </Text>
-                <Text style={styles.itemTotal}>
-                  R{((item.quantity || 1) * (item.unitPrice || item.product?.price || 0)).toFixed(2)}
-                </Text>
-              </View>
-            </View>
-          ))}
+          <Text style={styles.detailsTitle}>
+            Products in this Order ({orderItems.length})
+          </Text>
+          {orderItems.length > 0 ? (
+            orderItems.map((item, index) => (
+                <View key={index} style={styles.orderItem}>
+                  <View style={styles.itemNumber}>
+                    <Text style={styles.itemNumberText}>{index + 1}</Text>
+                  </View>
+                  
+                  {/* Product Image */}
+                  {item.product?.imageData && (
+                    <Image 
+                      source={{ uri: `data:image/jpeg;base64,${item.product.imageData}` }}
+                      style={styles.productImage}
+                      resizeMode="cover"
+                    />
+                  )}
+                  
+                  <View style={styles.itemInfo}>
+                    <Text style={styles.itemName}>
+                      {item.product?.name || 'Product'}
+                    </Text>
+                    <Text style={styles.itemVariant}>
+                      {item.product?.scent} • {item.product?.color} • {item.product?.size}
+                    </Text>
+                  </View>
+                  <View style={styles.itemPricing}>
+                    <Text style={styles.itemQuantityPrice}>
+                      {item.quantity}x R{item.unitPrice || item.product?.price || '0.00'}
+                    </Text>
+                    <Text style={styles.itemTotal}>
+                      R{((item.quantity || 1) * (item.unitPrice || item.product?.price || 0)).toFixed(2)}
+                    </Text>
+                  </View>
+                </View>
+            ))
+          ) : (
+            <Text style={styles.noItemsText}>No products found in this order</Text>
+          )}
 
           {/* Order Details */}
           <View style={styles.orderInfoSection}>
@@ -255,7 +280,8 @@ export default function OrdersScreen() {
         </View>
       )}
     </TouchableOpacity>
-  );
+    );
+  };
 
   if (!store) {
     return (
@@ -282,13 +308,6 @@ export default function OrdersScreen() {
         <Text style={styles.title}>Ezelina Candle Orders</Text>
         <Text style={styles.subtitle}>Track your premium candle orders</Text>
         
-        {/* Debug Information */}
-        <View style={styles.debugContainer}>
-          <Text style={styles.debugText}>Debug Info:</Text>
-          <Text style={styles.debugText}>Store ID: {store?.storeId || 'No Store ID'}</Text>
-          <Text style={styles.debugText}>Orders Count: {orders?.length || 0}</Text>
-          <Text style={styles.debugText}>Loading: {loading ? 'Yes' : 'No'}</Text>
-        </View>
       </View>
 
       <ScrollView 
@@ -595,16 +614,42 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     textAlign: 'center',
   },
-  debugContainer: {
-    backgroundColor: '#F3F4F6',
-    padding: 10,
-    marginTop: 10,
-    borderRadius: 8,
+  noItemsText: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    paddingVertical: 16,
   },
-  debugText: {
+  itemNumber: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#F59E0B',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  itemNumberText: {
+    color: '#FFFFFF',
     fontSize: 12,
-    color: '#374151',
-    marginBottom: 2,
+    fontWeight: 'bold',
+  },
+  orderSummarySection: {
+    backgroundColor: '#F3F4F6',
+    padding: 16,
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  orderSummaryTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  orderSummaryText: {
+    fontSize: 14,
+    color: '#6B7280',
   },
 
 });

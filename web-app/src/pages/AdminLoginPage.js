@@ -7,7 +7,7 @@ import Header from '../components/Header';
 
 const AdminLoginPage = () => {
   const [formData, setFormData] = useState({
-    username: '',
+    email: '',
     password: ''
   });
   const [loading, setLoading] = useState(false);
@@ -30,11 +30,24 @@ const AdminLoginPage = () => {
     setError('');
 
     try {
-      const response = await AdminApi.login(formData);
+      // Send the correct field names that the backend expects
+      const loginData = {
+        email: formData.email,
+        passwordHash: formData.password
+      };
+      
+      const response = await AdminApi.login(loginData);
       
       if (response) {
-        // Store admin data in context
-        await login(response, 'admin');
+        console.log('Admin login successful:', response);
+        // Store admin data in context with proper admin identification
+        const adminData = {
+          ...response,
+          userType: 'admin',
+          adminId: response.adminId || response.id // Ensure adminId is set
+        };
+        await login(adminData, 'admin');
+        console.log('Navigating to admin dashboard...');
         navigate('/admin-dashboard');
       }
     } catch (error) {
@@ -44,6 +57,7 @@ const AdminLoginPage = () => {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="App">
@@ -71,16 +85,16 @@ const AdminLoginPage = () => {
 
             <form onSubmit={handleSubmit} className="auth-form">
               <div className="form-group">
-                <label htmlFor="username">Admin Username</label>
+                <label htmlFor="email">Admin Email</label>
                 <input
-                  type="text"
-                  id="username"
-                  name="username"
-                  value={formData.username}
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={formData.email}
                   onChange={handleChange}
                   required
                   className="form-input"
-                  placeholder="Enter admin username"
+                  placeholder="Enter admin email"
                 />
               </div>
               

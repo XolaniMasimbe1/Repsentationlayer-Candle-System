@@ -114,11 +114,13 @@ export function CartProvider({ children }) {
       const totalAmount = getCartTotal();
 
       // Create order items
-      const orderItems = cartItems.map(item => ({
-        quantity: item.quantity,
-        unitPrice: item.price,
-        product: item
-      }));
+      const orderItems = cartItems.map((item, index) => {
+        return {
+          quantity: item.quantity,
+          unitPrice: item.price,
+          product: item
+        };
+      });
 
       // Create order data
       const orderData = {
@@ -148,21 +150,13 @@ export function CartProvider({ children }) {
   };
 
   const loadOrders = async () => {
-    console.log('loadOrders called with store:', store);
     if (!store?.storeId) {
-      console.log('No store ID found, cannot load orders');
       return;
     }
     
-    console.log('Loading orders for store ID:', store.storeId);
     setLoading(true);
     try {
-      // First test the connection
-      console.log('Testing store orders connection...');
-      await OrderApi.testStoreOrders(store.storeId);
-      
       const storeOrders = await OrderApi.getOrdersByStoreId(store.storeId);
-      console.log('Orders loaded successfully:', storeOrders);
       setOrders(storeOrders);
     } catch (error) {
       console.error('Error loading orders:', error);

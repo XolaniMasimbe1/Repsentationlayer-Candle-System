@@ -40,9 +40,9 @@ export default function ResetPasswordScreen() {
     const hasUpperCase = /[A-Z]/.test(password);
     const hasLowerCase = /[a-z]/.test(password);
     const hasNumbers = /\d/.test(password);
-    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+    const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(password);
 
-    return {
+    const validation = {
       minLength,
       hasUpperCase,
       hasLowerCase,
@@ -50,6 +50,15 @@ export default function ResetPasswordScreen() {
       hasSpecialChar,
       isValid: minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar
     };
+
+    // Debug logging
+    console.log('Password validation:', {
+      password: password,
+      validation: validation,
+      allValid: validation.isValid
+    });
+
+    return validation;
   };
 
   const passwordValidation = validatePassword(formData.newPassword);
@@ -246,6 +255,17 @@ export default function ResetPasswordScreen() {
                 </Text>
               </View>
             </View>
+
+            {/* Debug Info */}
+            {__DEV__ && (
+              <View style={{ padding: 10, backgroundColor: '#f0f0f0', marginBottom: 10 }}>
+                <Text style={{ fontSize: 12, color: '#666' }}>
+                  Debug: isValid={passwordValidation.isValid ? 'true' : 'false'}, 
+                  passwordsMatch={formData.newPassword === formData.confirmPassword ? 'true' : 'false'}, 
+                  loading={loading ? 'true' : 'false'}
+                </Text>
+              </View>
+            )}
 
             {/* Reset Button */}
             <TouchableOpacity 

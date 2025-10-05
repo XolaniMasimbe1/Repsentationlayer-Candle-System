@@ -28,9 +28,13 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const login = (userData) => {
-    setUser(userData);
-    localStorage.setItem('candle_user', JSON.stringify(userData));
+  const login = (userData, userType = 'user') => {
+    const userWithType = {
+      ...userData,
+      userType: userType
+    };
+    setUser(userWithType);
+    localStorage.setItem('candle_user', JSON.stringify(userWithType));
   };
 
   const logout = () => {

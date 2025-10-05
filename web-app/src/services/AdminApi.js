@@ -1,30 +1,3 @@
-/**
- * Admin API Service for Candle System
- * 
- * This service handles all admin-related API operations including CRUD operations,
- * admin authentication, and admin management functionality.
- * 
- * References:
- * - React Native Fetch API: https://reactnative.dev/docs/network
- * - RESTful API Design: https://restfulapi.net/
- * - Authentication Flow: https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
- * - Error Handling in React Native: https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
- * 
- * YouTube Tutorials Referenced:
- * - "React Native API Calls with Fetch" by Programming with Mosh
- * - "Authentication in React Native" by The Net Ninja
- * - "Error Handling in React Native" by Codevolution
- * - "RESTful API Integration" by Academind
- * 
- * Stack Overflow References:
- * - https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
- * - https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
- * - https://stackoverflow.com/questions/35411423/how-to-dispatch-a-redux-action-with-a-timeout
- * 
- * Baeldung References:
- * - https://www.baeldung.com/spring-security-login
- * - https://www.baeldung.com/rest-api-error-handling-best-practices
- */
 import API_CONFIG from './config';
 
 class AdminApi {
@@ -40,18 +13,17 @@ class AdminApi {
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
       
       return await response.json();
     } catch (error) {
       console.error('Admin API Error - create:', error);
-      throw new Error(error.message || 'Failed to create admin');
+      throw new Error('Failed to create admin');
     }
   }
 
-  // Read admin by admin ID
+  // Read admin by ID
   async read(adminId) {
     try {
       const response = await fetch(`${API_CONFIG.BASE_URL}/admin/read/${adminId}`);
@@ -98,10 +70,24 @@ class AdminApi {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
-      return true;
+      return await response.text();
     } catch (error) {
       console.error('Admin API Error - delete:', error);
       throw new Error('Failed to delete admin');
+    }
+  }
+
+  // Get all admins
+  async getAll() {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/all`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - getAll:', error);
+      throw new Error('Failed to fetch admins');
     }
   }
 
@@ -133,21 +119,7 @@ class AdminApi {
     }
   }
 
-  // Get all admins
-  async getAll() {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/all`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('Admin API Error - getAll:', error);
-      throw new Error('Failed to fetch admins');
-    }
-  }
-
-  // Register a new admin
+  // Register new admin
   async register(adminData) {
     try {
       const response = await fetch(`${API_CONFIG.BASE_URL}/admin/register`, {
@@ -159,21 +131,57 @@ class AdminApi {
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Registration failed');
+        const errorData = await response.json();
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
       
       return await response.json();
     } catch (error) {
       console.error('Admin API Error - register:', error);
-      throw new Error(error.message || 'Registration failed');
+      throw new Error('Failed to register admin');
     }
   }
 
   // Login admin
-  async login(adminData) {
+  async login(loginData) {
     try {
       const response = await fetch(`${API_CONFIG.BASE_URL}/admin/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(loginData),
+      });
+      
+      if (!response.ok) {
+        // Try to get error message from response
+        let errorMessage = `HTTP error! status: ${response.status}`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch (parseError) {
+          // If response is not JSON, try to get text
+          try {
+            const errorText = await response.text();
+            errorMessage = errorText || errorMessage;
+          } catch (textError) {
+            // Use default error message
+          }
+        }
+        throw new Error(errorMessage);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - login:', error);
+      throw new Error('Failed to login admin: ' + error.message);
+    }
+  }
+
+  // Update admin password
+  async updatePassword(adminData) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/update-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -182,14 +190,54 @@ class AdminApi {
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Login failed');
+        const errorData = await response.text();
+        throw new Error(errorData || `HTTP error! status: ${response.status}`);
       }
       
+      return await response.text();
+    } catch (error) {
+      console.error('Admin API Error - updatePassword:', error);
+      throw new Error('Failed to update admin password');
+    }
+  }
+
+  // Block admin account
+  async blockAdmin(adminId) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/block/${adminId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP error! status: ${response.status}`);
+      }
       return await response.json();
     } catch (error) {
-      console.error('Admin API Error - login:', error);
-      throw new Error(error.message || 'Login failed');
+      console.error('Admin API Error - blockAdmin:', error);
+      throw new Error('Failed to block admin: ' + error.message);
+    }
+  }
+
+  // Unblock admin account
+  async unblockAdmin(adminId) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/unblock/${adminId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - unblockAdmin:', error);
+      throw new Error('Failed to unblock admin: ' + error.message);
     }
   }
 }

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Edit, Lock, Eye, EyeOff } from 'lucide-react';
+import { User, LogOut, Edit, Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { RetailStoreApi, AdminApi, ForgotPasswordService } from '../services';
+import { ValidationHelper } from '../services/validation';
 import Header from '../components/Header';
 
 const ProfilePage = () => {
@@ -40,6 +41,26 @@ const ProfilePage = () => {
     newPassword: '',
     confirmPassword: ''
   });
+
+  // Password validation
+  const validatePassword = (password) => {
+    const minLength = password.length >= 8;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumbers = /\d/.test(password);
+    const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(password);
+
+    return {
+      minLength,
+      hasUpperCase,
+      hasLowerCase,
+      hasNumbers,
+      hasSpecialChar,
+      isValid: minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar
+    };
+  };
+
+  const passwordValidation = validatePassword(passwordData.newPassword);
 
   // Update form data when user data is available
   useEffect(() => {
@@ -151,8 +172,8 @@ const ProfilePage = () => {
         return;
       }
 
-      if (passwordData.newPassword.length < 6) {
-        setError('New password must be at least 6 characters long');
+      if (!passwordValidation.isValid) {
+        setError('Password must be at least 8 characters with uppercase, lowercase, number, and special character');
         setLoading(false);
         return;
       }
@@ -595,6 +616,58 @@ const ProfilePage = () => {
                       </button>
                     </div>
                   </div>
+
+                  {/* Password Requirements */}
+                  {passwordData.newPassword && (
+                    <div className="password-requirements">
+                      <h4>Password Requirements:</h4>
+                      <div className="requirement-item">
+                        <CheckCircle 
+                          size={16} 
+                          color={passwordValidation.minLength ? '#10B981' : '#6B7280'} 
+                        />
+                        <span className={passwordValidation.minLength ? 'requirement-valid' : 'requirement-invalid'}>
+                          At least 8 characters
+                        </span>
+                      </div>
+                      <div className="requirement-item">
+                        <CheckCircle 
+                          size={16} 
+                          color={passwordValidation.hasUpperCase ? '#10B981' : '#6B7280'} 
+                        />
+                        <span className={passwordValidation.hasUpperCase ? 'requirement-valid' : 'requirement-invalid'}>
+                          One uppercase letter
+                        </span>
+                      </div>
+                      <div className="requirement-item">
+                        <CheckCircle 
+                          size={16} 
+                          color={passwordValidation.hasLowerCase ? '#10B981' : '#6B7280'} 
+                        />
+                        <span className={passwordValidation.hasLowerCase ? 'requirement-valid' : 'requirement-invalid'}>
+                          One lowercase letter
+                        </span>
+                      </div>
+                      <div className="requirement-item">
+                        <CheckCircle 
+                          size={16} 
+                          color={passwordValidation.hasNumbers ? '#10B981' : '#6B7280'} 
+                        />
+                        <span className={passwordValidation.hasNumbers ? 'requirement-valid' : 'requirement-invalid'}>
+                          One number
+                        </span>
+                      </div>
+                      <div className="requirement-item">
+                        <CheckCircle 
+                          size={16} 
+                          color={passwordValidation.hasSpecialChar ? '#10B981' : '#6B7280'} 
+                        />
+                        <span className={passwordValidation.hasSpecialChar ? 'requirement-valid' : 'requirement-invalid'}>
+                          One special character
+                        </span>
+                      </div>
+                    </div>
+                  )}
                   
                   <div className="form-group">
                     <label htmlFor="confirmPassword">
@@ -625,8 +698,8 @@ const ProfilePage = () => {
                   <div className="form-actions">
                     <button 
                       type="submit"
-                      className="btn btn-primary"
-                      disabled={loading}
+                      className={`btn btn-primary ${(!passwordValidation.isValid || passwordData.newPassword !== passwordData.confirmPassword) ? 'btn-disabled' : ''}`}
+                      disabled={loading || !passwordValidation.isValid || passwordData.newPassword !== passwordData.confirmPassword}
                     >
                       {loading ? (
                         <>

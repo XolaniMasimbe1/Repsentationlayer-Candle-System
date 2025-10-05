@@ -18,8 +18,15 @@ const HomePage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Check if user is an admin and redirect to admin dashboard
+    if (isAuthenticated && user?.adminId) {
+      console.log('HomePage - Admin detected, redirecting to admin dashboard');
+      navigate('/admin-dashboard', { replace: true });
+      return;
+    }
+    
     loadProducts();
-  }, []);
+  }, [isAuthenticated, user, navigate]);
 
   const loadProducts = async () => {
     try {

@@ -196,8 +196,36 @@ class DriverApi {
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Login failed');
+        try {
+          const errorData = await response.json();
+          console.error('Driver login error response:', errorData);
+          
+          // Handle specific error cases based on status and response
+          if (response.status === 403 && errorData.error && errorData.error.includes('blocked')) {
+            throw new Error('Account is blocked. Please contact administrator.');
+          } else if (response.status === 400 && errorData.error && errorData.error.includes('Invalid credentials')) {
+            throw new Error('Invalid credentials');
+          } else if (response.status === 404) {
+            throw new Error('Driver not found. Please check your email address.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid login data. Please check all fields.');
+          } else if (errorData.error) {
+            throw new Error(errorData.error);
+          } else {
+            throw new Error(`Login failed with status ${response.status}`);
+          }
+        } catch (parseError) {
+          // If JSON parsing fails, use status-based error handling
+          if (response.status === 403) {
+            throw new Error('Account is blocked. Please contact administrator.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid credentials');
+          } else if (response.status === 404) {
+            throw new Error('Driver not found. Please check your email address.');
+          } else {
+            throw new Error(`Login failed with status ${response.status}`);
+          }
+        }
       }
       
       return await response.json();
