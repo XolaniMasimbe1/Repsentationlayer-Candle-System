@@ -1,19 +1,44 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Edit } from 'lucide-react';
+import { User, LogOut, Edit, Lock, Eye, EyeOff } from 'lucide-react';
+import { RetailStoreApi, AdminApi, ForgotPasswordService } from '../services';
 import Header from '../components/Header';
 
 const ProfilePage = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, login } = useAuth();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [formData, setFormData] = useState({
     storeName: '',
     username: '',
     email: '',
     phone: '',
-    address: ''
+    // Address fields
+    streetNumber: '',
+    streetName: '',
+    suburb: '',
+    city: '',
+    postalCode: '',
+    province: '',
+    country: 'South Africa',
+    // Contact person fields
+    contactPersonFirstName: '',
+    contactPersonLastName: '',
+    contactPersonEmail: '',
+    contactPersonPhone: ''
+  });
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
   });
 
   // Update form data when user data is available
@@ -24,7 +49,19 @@ const ProfilePage = () => {
         username: user.username || '',
         email: user.storeEmail || user.email || '',
         phone: user.phone || '',
-        address: user.address || ''
+        // Address fields
+        streetNumber: user.address?.streetNumber || '',
+        streetName: user.address?.streetName || '',
+        suburb: user.address?.suburb || '',
+        city: user.address?.city || '',
+        postalCode: user.address?.postalCode || '',
+        province: user.address?.province || '',
+        country: user.address?.country || 'South Africa',
+        // Contact person fields
+        contactPersonFirstName: user.contactPersons?.[0]?.firstName || '',
+        contactPersonLastName: user.contactPersons?.[0]?.lastName || '',
+        contactPersonEmail: user.contactPersons?.[0]?.emailAddress || '',
+        contactPersonPhone: user.contactPersons?.[0]?.cellPhoneNumber || ''
       });
     }
   }, [user]);
@@ -36,10 +73,119 @@ const ProfilePage = () => {
     });
   };
 
-  const handleSave = () => {
-    // Here you would typically call an API to update the user profile
-    alert('Profile update functionality will be implemented');
-    setIsEditing(false);
+  const handlePasswordChange = (e) => {
+    setPasswordData({
+      ...passwordData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      let response;
+      
+      if (user.role === 'ADMIN') {
+        // Update admin profile
+        const updateData = {
+          id: user.id,
+          username: formData.username,
+          email: formData.email,
+          phoneNumber: formData.phone
+        };
+        response = await AdminApi.update(updateData);
+      } else {
+        // Update store profile
+        const updateData = {
+          storeNumber: user.storeNumber,
+          storeName: formData.storeName,
+          storeEmail: formData.email,
+          address: {
+            streetNumber: formData.streetNumber,
+            streetName: formData.streetName,
+            suburb: formData.suburb,
+            city: formData.city,
+            postalCode: formData.postalCode,
+            province: formData.province,
+            country: formData.country
+          },
+          contactPersons: [{
+            firstName: formData.contactPersonFirstName,
+            lastName: formData.contactPersonLastName,
+            emailAddress: formData.contactPersonEmail,
+            cellPhoneNumber: formData.contactPersonPhone
+          }]
+        };
+        response = await RetailStoreApi.update(updateData);
+      }
+      
+      if (response) {
+        // Update the user context with new data
+        login(response);
+        setSuccess('Profile updated successfully!');
+        setIsEditing(false);
+      } else {
+        setError('Failed to update profile');
+      }
+    } catch (error) {
+      console.error('Profile update error:', error);
+      setError(error.message || 'Failed to update profile');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordUpdate = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      if (passwordData.newPassword !== passwordData.confirmPassword) {
+        setError('New passwords do not match');
+        setLoading(false);
+        return;
+      }
+
+      if (passwordData.newPassword.length < 6) {
+        setError('New password must be at least 6 characters long');
+        setLoading(false);
+        return;
+      }
+
+      // Use the forgot password service to change password
+      const email = user.storeEmail || user.email;
+      const userType = user.role === 'ADMIN' ? 'admin' : 'store';
+      
+      // For now, we'll use a simple approach - in a real app, you'd want to verify current password first
+      const response = await ForgotPasswordService.changePassword(
+        email,
+        passwordData.newPassword,
+        passwordData.confirmPassword,
+        userType
+      );
+      
+      if (response.success) {
+        setSuccess('Password updated successfully!');
+        setPasswordData({
+          currentPassword: '',
+          newPassword: '',
+          confirmPassword: ''
+        });
+        setShowPasswordForm(false);
+      } else {
+        setError('Failed to update password');
+      }
+    } catch (error) {
+      console.error('Password update error:', error);
+      setError(error.message || 'Failed to update password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogout = () => {
@@ -59,16 +205,40 @@ const ProfilePage = () => {
             </div>
             <div className="profile-info">
               <h2>{user?.storeName || user?.username}</h2>
-              <p>Retail Store Account</p>
+              <p>{user?.role === 'ADMIN' ? 'Admin Account' : 'Retail Store Account'}</p>
             </div>
-            <button 
-              className="btn btn-secondary"
-              onClick={() => setIsEditing(!isEditing)}
-            >
-              <Edit size={16} />
-              {isEditing ? 'Cancel' : 'Edit Profile'}
-            </button>
+            <div className="profile-actions-header">
+              <button 
+                className="btn btn-secondary"
+                onClick={() => setIsEditing(!isEditing)}
+              >
+                <Edit size={16} />
+                {isEditing ? 'Cancel' : 'Edit Profile'}
+              </button>
+              <button 
+                className="btn btn-outline"
+                onClick={() => setShowPasswordForm(!showPasswordForm)}
+              >
+                <Lock size={16} />
+                Change Password
+              </button>
+            </div>
           </div>
+
+          {/* Error and Success Messages */}
+          {error && (
+            <div className="alert alert-error">
+              <span className="alert-icon">⚠️</span>
+              {error}
+            </div>
+          )}
+          
+          {success && (
+            <div className="alert alert-success">
+              <span className="alert-icon">✅</span>
+              {success}
+            </div>
+          )}
 
           <div className="profile-content">
             <div className="profile-section">
@@ -124,16 +294,158 @@ const ProfilePage = () => {
                     />
                   </div>
                   
+                  {/* Address Fields */}
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label htmlFor="streetNumber">Street Number</label>
+                      <input
+                        type="text"
+                        id="streetNumber"
+                        name="streetNumber"
+                        value={formData.streetNumber}
+                        onChange={handleChange}
+                        className="form-input"
+                        placeholder="Street Number"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="streetName">Street Name</label>
+                      <input
+                        type="text"
+                        id="streetName"
+                        name="streetName"
+                        value={formData.streetName}
+                        onChange={handleChange}
+                        className="form-input"
+                        placeholder="Street Name"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label htmlFor="suburb">Suburb</label>
+                      <input
+                        type="text"
+                        id="suburb"
+                        name="suburb"
+                        value={formData.suburb}
+                        onChange={handleChange}
+                        className="form-input"
+                        placeholder="Suburb"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="city">City</label>
+                      <input
+                        type="text"
+                        id="city"
+                        name="city"
+                        value={formData.city}
+                        onChange={handleChange}
+                        className="form-input"
+                        placeholder="City"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label htmlFor="postalCode">Postal Code</label>
+                      <input
+                        type="text"
+                        id="postalCode"
+                        name="postalCode"
+                        value={formData.postalCode}
+                        onChange={handleChange}
+                        className="form-input"
+                        placeholder="Postal Code"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="province">Province</label>
+                      <input
+                        type="text"
+                        id="province"
+                        name="province"
+                        value={formData.province}
+                        onChange={handleChange}
+                        className="form-input"
+                        placeholder="Province"
+                      />
+                    </div>
+                  </div>
+                  
                   <div className="form-group">
-                    <label htmlFor="address">Address</label>
-                    <textarea
-                      id="address"
-                      name="address"
-                      value={formData.address}
+                    <label htmlFor="country">Country</label>
+                    <input
+                      type="text"
+                      id="country"
+                      name="country"
+                      value={formData.country}
                       onChange={handleChange}
                       className="form-input"
-                      rows="3"
+                      placeholder="Country"
                     />
+                  </div>
+                  
+                  {/* Contact Person Fields */}
+                  <div className="profile-section">
+                    <h3>Contact Person Details</h3>
+                    
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label htmlFor="contactPersonFirstName">First Name</label>
+                        <input
+                          type="text"
+                          id="contactPersonFirstName"
+                          name="contactPersonFirstName"
+                          value={formData.contactPersonFirstName}
+                          onChange={handleChange}
+                          className="form-input"
+                          placeholder="First Name"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="contactPersonLastName">Last Name</label>
+                        <input
+                          type="text"
+                          id="contactPersonLastName"
+                          name="contactPersonLastName"
+                          value={formData.contactPersonLastName}
+                          onChange={handleChange}
+                          className="form-input"
+                          placeholder="Last Name"
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label htmlFor="contactPersonEmail">Email Address</label>
+                        <input
+                          type="email"
+                          id="contactPersonEmail"
+                          name="contactPersonEmail"
+                          value={formData.contactPersonEmail}
+                          onChange={handleChange}
+                          className="form-input"
+                          placeholder="Email Address"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="contactPersonPhone">Cell Phone Number</label>
+                        <input
+                          type="tel"
+                          id="contactPersonPhone"
+                          name="contactPersonPhone"
+                          value={formData.contactPersonPhone}
+                          onChange={handleChange}
+                          className="form-input"
+                          placeholder="Cell Phone Number"
+                        />
+                      </div>
+                    </div>
                   </div>
                   
                   <div className="form-actions">
@@ -171,13 +483,180 @@ const ProfilePage = () => {
                     <span className="detail-label">Phone:</span>
                     <span className="detail-value">{user?.phone || 'N/A'}</span>
                   </div>
-                  <div className="detail-row">
-                    <span className="detail-label">Address:</span>
-                    <span className="detail-value">{user?.address || 'N/A'}</span>
+                  {/* Address Fields - Individual Display */}
+                  <div className="profile-section">
+                    <h3>Store Address</h3>
+                    <div className="detail-row">
+                      <span className="detail-label">Street Number:</span>
+                      <span className="detail-value">{user?.address?.streetNumber || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Street Name:</span>
+                      <span className="detail-value">{user?.address?.streetName || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Suburb:</span>
+                      <span className="detail-value">{user?.address?.suburb || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">City:</span>
+                      <span className="detail-value">{user?.address?.city || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Postal Code:</span>
+                      <span className="detail-value">{user?.address?.postalCode || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Province:</span>
+                      <span className="detail-value">{user?.address?.province || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Country:</span>
+                      <span className="detail-value">{user?.address?.country || 'N/A'}</span>
+                    </div>
+                  </div>
+                  
+                  {/* Contact Person Information */}
+                  <div className="profile-section">
+                    <h3>Contact Person Details</h3>
+                    <div className="detail-row">
+                      <span className="detail-label">Name:</span>
+                      <span className="detail-value">
+                        {user?.contactPersons?.[0]?.firstName && user?.contactPersons?.[0]?.lastName 
+                          ? `${user.contactPersons[0].firstName} ${user.contactPersons[0].lastName}`
+                          : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Email:</span>
+                      <span className="detail-value">{user?.contactPersons?.[0]?.emailAddress || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Phone:</span>
+                      <span className="detail-value">{user?.contactPersons?.[0]?.cellPhoneNumber || 'N/A'}</span>
+                    </div>
                   </div>
                 </div>
               )}
             </div>
+
+            {/* Password Change Section */}
+            {showPasswordForm && (
+              <div className="profile-section">
+                <h3>Change Password</h3>
+                <form onSubmit={handlePasswordUpdate} className="password-form">
+                  <div className="form-group">
+                    <label htmlFor="currentPassword">
+                      <Lock size={16} />
+                      Current Password
+                    </label>
+                    <div className="password-input-container">
+                      <input
+                        type={showCurrentPassword ? 'text' : 'password'}
+                        id="currentPassword"
+                        name="currentPassword"
+                        value={passwordData.currentPassword}
+                        onChange={handlePasswordChange}
+                        className="form-input"
+                        placeholder="Enter current password"
+                      />
+                      <button
+                        type="button"
+                        className="password-toggle"
+                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                      >
+                        {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="newPassword">
+                      <Lock size={16} />
+                      New Password
+                    </label>
+                    <div className="password-input-container">
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        id="newPassword"
+                        name="newPassword"
+                        value={passwordData.newPassword}
+                        onChange={handlePasswordChange}
+                        className="form-input"
+                        placeholder="Enter new password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="password-toggle"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                      >
+                        {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="form-group">
+                    <label htmlFor="confirmPassword">
+                      <Lock size={16} />
+                      Confirm New Password
+                    </label>
+                    <div className="password-input-container">
+                      <input
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        value={passwordData.confirmPassword}
+                        onChange={handlePasswordChange}
+                        className="form-input"
+                        placeholder="Confirm new password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="password-toggle"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      >
+                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="form-actions">
+                    <button 
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <>
+                          <div className="loading-spinner"></div>
+                          Updating Password...
+                        </>
+                      ) : (
+                        'Update Password'
+                      )}
+                    </button>
+                    <button 
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setShowPasswordForm(false);
+                        setPasswordData({
+                          currentPassword: '',
+                          newPassword: '',
+                          confirmPassword: ''
+                        });
+                        setError('');
+                        setSuccess('');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
 
             <div className="profile-actions">
               <button 

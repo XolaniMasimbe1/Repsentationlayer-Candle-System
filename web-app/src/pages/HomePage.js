@@ -48,14 +48,7 @@ const HomePage = () => {
   }, [searchQuery, products]);
 
   const handleAddToCart = (product) => {
-    if (!isAuthenticated) {
-      const shouldLogin = window.confirm('Please sign in to add items to cart. Would you like to sign in now?');
-      if (shouldLogin) {
-        navigate('/login');
-      }
-      return;
-    }
-
+    // Allow adding to cart without authentication (like mobile app)
     addToCart(product);
     
     // Add to added items set for visual feedback
@@ -125,7 +118,7 @@ const HomePage = () => {
                 product={product}
                 onAddToCart={handleAddToCart}
                 isAdded={addedItems.has(product.productNumber)}
-                disabled={!isAuthenticated}
+                disabled={false}
               />
             ))}
           </div>

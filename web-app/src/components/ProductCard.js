@@ -1,11 +1,58 @@
 import React from 'react';
-import { Star, ShoppingCart } from 'lucide-react';
+import { Star, Plus, Minus, ShoppingCart } from 'lucide-react';
+import { useCart } from '../context/CartContext';
 
 const ProductCard = ({ product, onAddToCart, isAdded, disabled }) => {
+  const { 
+    addToCart, 
+    removeFromCart, 
+    updateQuantity, 
+    isProductInCart, 
+    getProductQuantityInCart 
+  } = useCart();
+
+  const isInCart = isProductInCart(product.productNumber);
+  const cartQuantity = getProductQuantityInCart(product.productNumber);
+
   const handleAddToCart = () => {
     if (!disabled) {
-      onAddToCart(product);
+      addToCart(product);
+      if (onAddToCart) onAddToCart(product);
     }
+  };
+
+  const handleRemoveFromCart = () => {
+    removeFromCart(product.productNumber);
+  };
+
+  const handleQuantityChange = (newQuantity) => {
+    if (newQuantity <= 0) {
+      removeFromCart(product.productNumber);
+    } else {
+      updateQuantity(product.productNumber, newQuantity);
+    }
+  };
+
+  // Remove quantity controls from product card - only show in cart
+  const renderQuantityControls = () => {
+    return null; // No quantity controls on product cards
+  };
+
+  const renderAddToCartButton = () => {
+    if (isInCart) {
+      return (
+        <div className="in-cart-indicator">
+          <ShoppingCart size={16} color="#10B981" />
+          <span className="in-cart-text">In Cart</span>
+        </div>
+      );
+    }
+
+    return (
+      <button className="add-to-cart-btn" onClick={handleAddToCart}>
+        Add to Cart
+      </button>
+    );
   };
 
   return (
@@ -24,34 +71,18 @@ const ProductCard = ({ product, onAddToCart, isAdded, disabled }) => {
         <p className="product-details">
           {product.scent} • {product.color} • {product.size}
         </p>
-        <p className="manufacturer">By {product.manufacturerName}</p>
         
         <div className="rating-container">
           <Star size={14} color="#F59E0B" fill="#F59E0B" />
-          <span className="rating">4.5</span>
+          <span className="rating">{product.rating || '4.5'}</span>
         </div>
         
-        <div className="price-container">
+        <div className="price-row">
           <span className="price">R{product.price}</span>
-          <span className="stock">{product.stockQuantity} in stock</span>
+          {renderAddToCartButton()}
         </div>
         
-        <button
-          className={`add-to-cart-btn ${isAdded ? 'added' : ''}`}
-          onClick={handleAddToCart}
-          disabled={disabled || product.stockQuantity === 0}
-        >
-          {isAdded ? (
-            <>
-              <ShoppingCart size={16} style={{ marginRight: '8px' }} />
-              Added!
-            </>
-          ) : product.stockQuantity === 0 ? (
-            'Out of Stock'
-          ) : (
-            'Add to Cart'
-          )}
-        </button>
+        <span className="stock">{product.stockQuantity} in stock</span>
       </div>
     </div>
   );
