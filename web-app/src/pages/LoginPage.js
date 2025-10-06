@@ -95,17 +95,20 @@ const LoginPage = () => {
                     className={`user-type-btn ${userType === 'store' ? 'active' : ''}`}
                     onClick={() => setUserType('store')}
                   >
-                    Store Owner
-                  </button>
-                  <button
-                    type="button"
-                    className={`user-type-btn ${userType === 'admin' ? 'active' : ''}`}
-                    onClick={() => setUserType('admin')}
-                  >
+                
+  Store Owner
+</button>
+<button
+  type="button"
+  className={`user-type-btn ${userType === 'admin' ? 'active' : ''}`}
+  onClick={() => setUserType('admin')}
+>
+
+
                     Admin
-                  </button>
+                  </button> 
                 </div>
-              </div>
+              </div> 
               
               <div className="form-group">
                 <label htmlFor="username">
