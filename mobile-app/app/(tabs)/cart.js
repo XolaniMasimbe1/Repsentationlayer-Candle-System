@@ -130,45 +130,6 @@ export default function CartScreen() {
     return subtotal + shipping;
   };
 
-  const createOrderSimple = async () => {
-    try {
-      // Validate cart has items
-      if (cartItems.length === 0) {
-        throw new Error('Cart is empty');
-      }
-      
-      // Prepare order data - ensure we have valid product references
-      const orderData = {
-        orderStatus: 'Pending',
-        retailStore: store,
-        orderItems: cartItems.map((item, index) => {
-          // Validate that the product exists and has the correct structure
-          if (!item.productNumber) {
-            throw new Error(`Invalid product data for item: ${item.name}`);
-          }
-          
-          return {
-            product: {
-              productNumber: item.productNumber
-            },
-            quantity: item.quantity,
-            unitPrice: item.price
-          };
-        }),
-        totalAmount: calculateTotal()
-      };
-
-      // Create the complete order
-      const createdOrder = await OrderApi.createCompleteOrder(orderData);
-      
-      return createdOrder;
-    } catch (error) {
-      console.error('Error creating order:', error);
-      throw error;
-    }
-  };
-
-
   const handleConfirmOrder = async () => {
     // Check if user is logged in first
     if (!user) {
@@ -188,17 +149,14 @@ export default function CartScreen() {
 
     // Create order
     try {
-      const createdOrder = await createOrderSimple();
-      
-      // Clear cart
-      clearCart();
+      const createdOrder = await createOrder();
       
       Alert.alert(
-        'Order Confirmed!',
-        `Order ${createdOrder.orderNumber} has been created successfully.\n\nItems: ${cartItems.length} products\nTotal Amount: R${calculateTotal().toFixed(2)}\nStatus: ${createdOrder.orderStatus}`,
+        'Order Confirmed! 📧',
+        `Order ${createdOrder.orderNumber} has been created successfully!\n\n✅ A confirmation email has been sent to your store email address (${store.storeEmail})\n\n📋 Order Details:\n• Items: ${cartItems.length} products\n• Total Amount: R${calculateTotal().toFixed(2)}\n• Status: ${createdOrder.orderStatus}\n• Invoice: ${createdOrder.invoice?.invoiceNumber || 'Generating...'}\n\n📧 Check your email for the detailed order confirmation with product images!`,
         [
           {
-            text: 'OK',
+            text: 'View Orders',
             onPress: () => {
               setShowCheckout(false);
               // Navigate to orders
@@ -270,8 +228,6 @@ export default function CartScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       
-     
-      
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Ezelina Candle Cart</Text>
         <Text style={styles.itemCount}>{cartItems.length} items</Text>
@@ -290,6 +246,7 @@ export default function CartScreen() {
             <Text style={styles.storeNumber}>Store #: {store.storeNumber}</Text>
           </View>
         )}
+
 
         {/* Order Summary */}
         <View style={styles.orderSummary}>

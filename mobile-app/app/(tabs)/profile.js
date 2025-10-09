@@ -51,12 +51,14 @@ export default function ProfileScreen() {
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Check if user is authenticated
-  const isAuthenticated = user && user.username;
+  const isAuthenticated = user && (user.username || user.email || user.id);
   
   // Debug logging
   console.log('ProfileScreen - Authentication check:', {
     hasUser: !!user,
     userUsername: user?.username,
+    userEmail: user?.email,
+    userId: user?.id,
     isAuthenticated,
     showAuthModal
   });
@@ -72,7 +74,7 @@ export default function ProfileScreen() {
 
   // Force show modal on component mount if not authenticated
   useEffect(() => {
-    if (!user || !user.username) {
+    if (!user || (!user.username && !user.email && !user.id)) {
       setShowAuthModal(true);
     }
   }, []);
@@ -80,7 +82,7 @@ export default function ProfileScreen() {
   // Keep showing modal if user is not authenticated (persistent check)
   useEffect(() => {
     const checkAuth = () => {
-      if (!user || !user.username) {
+      if (!user || (!user.username && !user.email && !user.id)) {
         setShowAuthModal(true);
       }
     };

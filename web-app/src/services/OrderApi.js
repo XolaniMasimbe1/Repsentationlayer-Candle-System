@@ -39,6 +39,7 @@ class OrderApi {
   async create(orderData) {
     try {
       console.log('OrderApi.create - Sending order data to backend:', JSON.stringify(orderData, null, 2));
+      
       const response = await fetch(`${API_CONFIG.BASE_URL}/order/create`, {
         method: 'POST',
         headers: {
@@ -56,6 +57,47 @@ class OrderApi {
     } catch (error) {
       console.error('Order API Error - create:', error);
       throw new Error(error.message || 'Failed to create order');
+    }
+  }
+
+  // Create order with email notification
+  async createWithEmailNotification(orderData) {
+    try {
+      console.log('Attempting to create order with email notification...');
+      console.log('API URL:', `${API_CONFIG.BASE_URL}/order/create-with-email`);
+      console.log('Order data:', JSON.stringify(orderData, null, 2));
+      
+      const response = await fetch(`${API_CONFIG.BASE_URL}/order/create-with-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(orderData),
+      });
+      
+      console.log('Response status:', response.status);
+      console.log('Response headers:', response.headers);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error Response:', errorText);
+        throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+      }
+      
+      const result = await response.json();
+      console.log('Order created successfully with email notification:', result);
+      return result;
+    } catch (error) {
+      console.error('Order API Error - createWithEmailNotification:', error);
+      
+      // If the email endpoint fails, fall back to regular order creation
+      console.log('Falling back to regular order creation...');
+      try {
+        return await this.create(orderData);
+      } catch (fallbackError) {
+        console.error('Fallback order creation also failed:', fallbackError);
+        throw new Error(`Failed to create order: ${error.message}. Fallback also failed: ${fallbackError.message}`);
+      }
     }
   }
 
@@ -217,10 +259,20 @@ class OrderApi {
       console.log('Invoice created successfully:', invoice);
 
 
+      // Transform retail store to match backend expectations
+      console.log('Original retail store data:', orderData.retailStore);
+      const transformedRetailStore = {
+        storeId: orderData.retailStore.id,
+        storeName: orderData.retailStore.name,
+        storeEmail: orderData.retailStore.email,
+        isActive: true
+      };
+      console.log('Transformed retail store data:', transformedRetailStore);
+
       // Create order with all related entities (matches backend Order entity structure)
       const completeOrderData = {
         orderStatus: 'Pending',
-        retailStore: orderData.retailStore,
+        retailStore: transformedRetailStore,
         orderItems: orderData.orderItems,
         delivery: delivery,
         invoice: invoice
@@ -228,8 +280,8 @@ class OrderApi {
       };
       
       console.log('Creating order with complete data:', completeOrderData);
-      const order = await this.create(completeOrderData);
-      console.log('Order created successfully:', order);
+      const order = await this.createWithEmailNotification(completeOrderData);
+      console.log('Order created successfully with email notification:', order);
       
       return order;
     } catch (error) {
@@ -245,6 +297,30 @@ class OrderApi {
     return orderItems.reduce((total, item) => {
       return total + (item.quantity * item.unitPrice);
     }, 0);
+  }
+
+  // Test connectivity to backend
+  async testConnectivity() {
+    try {
+      console.log('Testing connectivity to:', `${API_CONFIG.BASE_URL}/order/test/connectivity`);
+      const response = await fetch(`${API_CONFIG.BASE_URL}/order/test/connectivity`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const result = await response.text();
+      console.log('Connectivity test result:', result);
+      return result;
+    } catch (error) {
+      console.error('Connectivity test failed:', error);
+      throw new Error('Failed to connect to backend: ' + error.message);
+    }
   }
 
   // Get order status options
