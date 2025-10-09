@@ -146,7 +146,7 @@ export default function RegisterPage() {
         setStoreInfo(result);
         
         Alert.alert('Success', 'Store registered successfully', [
-          { text: 'OK', onPress: () => router.back() }
+          { text: 'OK', onPress: () => router.replace('/') }
         ]);
       } else {
         Alert.alert('Error', 'Registration failed');
@@ -160,7 +160,7 @@ export default function RegisterPage() {
   };
 
   const goBack = () => {
-    router.back();
+    router.replace('/');
   };
 
   const goToLogin = () => {

@@ -48,6 +48,74 @@ export default function ProfileScreen() {
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  // Check if user is authenticated
+  const isAuthenticated = user && user.username;
+  
+  // Debug logging
+  console.log('ProfileScreen - Authentication check:', {
+    hasUser: !!user,
+    userUsername: user?.username,
+    isAuthenticated,
+    showAuthModal
+  });
+
+  // Always show auth modal if user is not authenticated
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setShowAuthModal(true);
+    } else {
+      setShowAuthModal(false);
+    }
+  }, [isAuthenticated]);
+
+  // Force show modal on component mount if not authenticated
+  useEffect(() => {
+    if (!user || !user.username) {
+      setShowAuthModal(true);
+    }
+  }, []);
+
+  // Keep showing modal if user is not authenticated (persistent check)
+  useEffect(() => {
+    const checkAuth = () => {
+      if (!user || !user.username) {
+        setShowAuthModal(true);
+      }
+    };
+    
+    // Check immediately
+    checkAuth();
+    
+    // Check periodically to ensure modal stays visible
+    const interval = setInterval(checkAuth, 1000);
+    
+    return () => clearInterval(interval);
+  }, [user]);
+
+  const handleSignIn = () => {
+    setShowAuthModal(false);
+    router.push('/auth/login');
+  };
+
+  const handleRegister = () => {
+    setShowAuthModal(false);
+    router.push('/auth/register');
+  };
+
+  const handleCloseModal = () => {
+    // Only allow closing if user is authenticated
+    if (isAuthenticated) {
+      setShowAuthModal(false);
+      // Navigate back to home tab
+      router.replace('/(tabs)');
+    } else {
+      // If not authenticated, keep showing the modal
+      setShowAuthModal(true);
+    }
+  };
+
   const [userInfo, setUserInfo] = useState({
     storeName: '',
     storeId: '',
@@ -320,7 +388,54 @@ export default function ProfileScreen() {
   };
 
 
-  // Show loading state if user/store data is not loaded
+  // Show authentication modal if user is not logged in (check this first)
+  // Force show modal if not authenticated, regardless of showAuthModal state
+  if (showAuthModal || !isAuthenticated) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        <View style={styles.authModalContainer}>
+          <View style={styles.authModal}>
+            <View style={styles.authModalHeader}>
+              <User size={48} color="#F59E0B" />
+              <Text style={styles.authModalTitle}>Authentication Required</Text>
+              <Text style={styles.authModalSubtitle}>
+                Please sign in or register to access your profile
+              </Text>
+            </View>
+            
+            <View style={styles.authModalButtons}>
+              <TouchableOpacity 
+                style={[styles.authButton, styles.signInButton]} 
+                onPress={handleSignIn}
+              >
+                <Text style={styles.signInButtonText}>Sign In</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.authButton, styles.registerButton]} 
+                onPress={handleRegister}
+              >
+                <Text style={styles.registerButtonText}>Register</Text>
+              </TouchableOpacity>
+              
+              {/* Only show cancel button if user is authenticated */}
+              {isAuthenticated && (
+                <TouchableOpacity 
+                  style={styles.cancelButton} 
+                  onPress={handleCloseModal}
+                >
+                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Show loading state if user/store data is not loaded (only for authenticated users)
   if (!user && !store) {
     return (
       <SafeAreaView style={styles.container}>
@@ -734,5 +849,85 @@ const styles = StyleSheet.create({
   },
   bottomPadding: {
     height: 20,
+  },
+  // Authentication Modal Styles
+  authModalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    padding: 20,
+  },
+  authModal: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 32,
+    width: '100%',
+    maxWidth: 400,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  authModalHeader: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  authModalTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginTop: 16,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  authModalSubtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+  authModalButtons: {
+    width: '100%',
+    gap: 12,
+  },
+  authButton: {
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signInButton: {
+    backgroundColor: '#F59E0B',
+  },
+  signInButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  registerButton: {
+    backgroundColor: '#10B981',
+  },
+  registerButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  cancelButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelButtonText: {
+    color: '#6B7280',
+    fontSize: 16,
+    fontWeight: '500',
   },
 });

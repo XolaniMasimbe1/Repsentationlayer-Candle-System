@@ -124,7 +124,7 @@ export default function VerifyOTPScreen() {
   };
 
   const goBack = () => {
-    router.back();
+    router.replace('/');
   };
 
   const formatTime = (seconds) => {
