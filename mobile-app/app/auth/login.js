@@ -110,7 +110,7 @@ export default function LoginPage() {
   };
 
   const goBack = () => {
-    router.back();
+    router.replace('/');
   };
 
   return (

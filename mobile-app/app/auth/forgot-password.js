@@ -74,7 +74,7 @@ export default function ForgotPasswordScreen() {
   };
 
   const goBack = () => {
-    router.back();
+    router.replace('/');
   };
 
   return (

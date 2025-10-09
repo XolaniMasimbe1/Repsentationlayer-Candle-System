@@ -112,7 +112,7 @@ export default function ResetPasswordScreen() {
   };
 
   const goBack = () => {
-    router.back();
+    router.replace('/');
   };
 
   return (
