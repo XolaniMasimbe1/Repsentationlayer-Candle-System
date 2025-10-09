@@ -158,26 +158,48 @@ class ProductApi {
   // Get all products
   async getAll() {
     try {
+      console.log('Fetching products from:', `${API_CONFIG.BASE_URL}/product/all`);
       const response = await fetch(`${API_CONFIG.BASE_URL}/product/all`);
+      
+      console.log('Response status:', response.status);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Error response:', errorText);
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      const products = await response.json();
       
-      // Transform products to include default image and rating
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const htmlContent = await response.text();
+        console.error('Backend returned HTML instead of JSON:', htmlContent.substring(0, 200));
+        throw new Error('Backend returned HTML instead of JSON. Check if product endpoints are accessible.');
+      }
+      
+      const products = await response.json();
+      console.log('Products loaded successfully:', products.length, 'products');
+      
+      // Transform products to include default image, rating, and manufacturer info
       return products.map(product => ({
         ...product,
         image: this.getImageUrl(product.productNumber),
         rating: 4.5,
         inCart: false,
+        manufacturerName: product.manufacturer?.manufacturerName || 'Unknown Manufacturer',
+        manufacturerNumber: product.manufacturer?.manufacturerNumber || null,
       }));
     } catch (error) {
       console.error('Product API Error - getAll:', error);
-      throw new Error('Failed to fetch products');
+      if (error.message.includes('JSON Parse error')) {
+        throw new Error('Backend returned invalid JSON. Check if product endpoints are properly configured.');
+      }
+      throw new Error('Failed to fetch products: ' + error.message);
     }
   }
 
-  // Get product with enhanced data (image, rating)
+  // Get product with enhanced data (image, rating, manufacturer)
   async getProductByNumber(productNumber) {
     try {
       const response = await fetch(`${API_CONFIG.BASE_URL}/product/read/${productNumber}`);
@@ -188,7 +210,9 @@ class ProductApi {
       return {
         ...product,
         image: this.getImageUrl(productNumber),
-        rating: 4.5
+        rating: 4.5,
+        manufacturerName: product.manufacturer?.manufacturerName || 'Unknown Manufacturer',
+        manufacturerNumber: product.manufacturer?.manufacturerNumber || null,
       };
     } catch (error) {
       console.error('Product API Error - getProductByNumber:', error);

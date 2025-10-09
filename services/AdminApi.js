@@ -1,3 +1,30 @@
+/**
+ * Admin API Service for Candle System
+ * 
+ * This service handles all admin-related API operations including CRUD operations,
+ * admin authentication, and admin management functionality.
+ * 
+ * References:
+ * - React Native Fetch API: https://reactnative.dev/docs/network
+ * - RESTful API Design: https://restfulapi.net/
+ * - Authentication Flow: https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
+ * - Error Handling in React Native: https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
+ * 
+ * YouTube Tutorials Referenced:
+ * - "React Native API Calls with Fetch" by Programming with Mosh
+ * - "Authentication in React Native" by The Net Ninja
+ * - "Error Handling in React Native" by Codevolution
+ * - "RESTful API Integration" by Academind
+ * 
+ * Stack Overflow References:
+ * - https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
+ * - https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
+ * - https://stackoverflow.com/questions/35411423/how-to-dispatch-a-redux-action-with-a-timeout
+ * 
+ * Baeldung References:
+ * - https://www.baeldung.com/spring-security-login
+ * - https://www.baeldung.com/rest-api-error-handling-best-practices
+ */
 import API_CONFIG from './config';
 
 class AdminApi {
@@ -155,8 +182,36 @@ class AdminApi {
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Login failed');
+        try {
+          const errorData = await response.json();
+          console.error('Admin login error response:', errorData);
+          
+          // Handle specific error cases based on status and response
+          if (response.status === 403 && errorData.error && errorData.error.includes('blocked')) {
+            throw new Error('Account is blocked. Please contact administrator.');
+          } else if (response.status === 400 && errorData.error && errorData.error.includes('Invalid credentials')) {
+            throw new Error('Invalid credentials');
+          } else if (response.status === 404) {
+            throw new Error('Admin not found. Please check your email address.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid login data. Please check all fields.');
+          } else if (errorData.error) {
+            throw new Error(errorData.error);
+          } else {
+            throw new Error(`Login failed with status ${response.status}`);
+          }
+        } catch (parseError) {
+          // If JSON parsing fails, use status-based error handling
+          if (response.status === 403) {
+            throw new Error('Account is blocked. Please contact administrator.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid credentials');
+          } else if (response.status === 404) {
+            throw new Error('Admin not found. Please check your email address.');
+          } else {
+            throw new Error(`Login failed with status ${response.status}`);
+          }
+        }
       }
       
       return await response.json();

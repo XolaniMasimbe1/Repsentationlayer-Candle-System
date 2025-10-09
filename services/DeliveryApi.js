@@ -13,8 +13,28 @@ class DeliveryApi {
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        console.error('Delivery API Error Response:', errorText);
+        let errorData;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch (e) {
+          // If it's not JSON, it might be HTML or plain text
+          if (errorText.includes('<html>') || errorText.includes('<!DOCTYPE')) {
+            console.error('Backend returned HTML instead of JSON:', errorText.substring(0, 200));
+            throw new Error('Backend returned HTML instead of JSON. Check if delivery endpoints are accessible.');
+          }
+          errorData = { message: errorText || 'Unknown error occurred' };
+        }
+        throw new Error(errorData.error || errorData.message || `HTTP error! status: ${response.status}`);
+      }
+      
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const htmlContent = await response.text();
+        console.error('Backend returned HTML instead of JSON:', htmlContent.substring(0, 200));
+        throw new Error('Backend returned HTML instead of JSON. Check if delivery endpoints are accessible.');
       }
       
       return await response.json();

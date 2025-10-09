@@ -24,30 +24,28 @@
 
 const API_CONFIG = {
   // Base URL for the backend API
-  BASE_URL: 'http://192.168.11.159:8080/CandleSystem',
+  //Also check Package.json file for proxy setup
+  BASE_URL: 'http://192.168.12.84:8080/CandleSystem',
   
-  // API Endpoints
+  // API Endpoints (matching backend controller mappings)
   ENDPOINTS: {
     // User Management
-    RETAIL_STORE: '/api/retailstore',
-    ADMIN: '/api/admin',
-    DRIVER: '/api/driver',
+    RETAIL_STORE: '/store',
+    ADMIN: '/admin',
+    DRIVER: '/driver',
     
     // Product Management
-    PRODUCT: '/api/product',
-    MANUFACTURE: '/api/manufacture',
+    PRODUCT: '/product',
+    MANUFACTURE: '/manufacture',
     
     // Order Management
-    ORDER: '/api/order',
-    ORDER_ITEM: '/api/orderitem',
+    ORDER: '/order',
+    ORDER_ITEM: '/orderItem',
     
-    // Payment Management
-    PAYMENT: '/api/payment',
-    PAYMENT_METHOD: '/api/paymentmethod',
     
     // Invoice & Delivery
-    INVOICE: '/api/invoice',
-    DELIVERY: '/api/delivery',
+    INVOICE: '/invoice',
+    DELIVERY: '/delivery',
   },
   
   // Request Configuration
@@ -61,3 +59,6 @@ const API_CONFIG = {
 };
 
 export default API_CONFIG;
+
+// Export individual properties for direct import
+export const API_BASE_URL = API_CONFIG.BASE_URL;
