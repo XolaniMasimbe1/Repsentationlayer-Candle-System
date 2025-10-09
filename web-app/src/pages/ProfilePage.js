@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Edit, Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { User, LogOut, Edit, Lock, Eye, EyeOff, CheckCircle, RefreshCw } from 'lucide-react';
 import { RetailStoreApi, AdminApi, ForgotPasswordService } from '../services';
 import { ValidationHelper } from '../services/validation';
 import Header from '../components/Header';
@@ -15,13 +15,12 @@ const ProfilePage = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [formData, setFormData] = useState({
     storeName: '',
-    username: '',
     email: '',
-    phone: '',
     // Address fields
     streetNumber: '',
     streetName: '',
@@ -62,30 +61,49 @@ const ProfilePage = () => {
 
   const passwordValidation = validatePassword(passwordData.newPassword);
 
-  // Update form data when user data is available
+  // Load user and store data when component mounts (like mobile app)
   useEffect(() => {
-    if (user) {
-      setFormData({
-        storeName: user.storeName || '',
-        username: user.username || '',
-        email: user.storeEmail || user.email || '',
-        phone: user.phone || '',
-        // Address fields
-        streetNumber: user.address?.streetNumber || '',
-        streetName: user.address?.streetName || '',
-        suburb: user.address?.suburb || '',
-        city: user.address?.city || '',
-        postalCode: user.address?.postalCode || '',
-        province: user.address?.province || '',
-        country: user.address?.country || 'South Africa',
-        // Contact person fields
-        contactPersonFirstName: user.contactPersons?.[0]?.firstName || '',
-        contactPersonLastName: user.contactPersons?.[0]?.lastName || '',
-        contactPersonEmail: user.contactPersons?.[0]?.emailAddress || '',
-        contactPersonPhone: user.contactPersons?.[0]?.cellPhoneNumber || ''
-      });
-    }
-  }, [user]);
+    const loadProfileData = async () => {
+      if (user && user.id) {
+        try {
+          console.log('Loading profile data for user:', user);
+          // Load store data from API (like mobile app)
+          const storeData = await RetailStoreApi.read(user.id);
+          console.log('Loaded store data:', storeData);
+          
+          if (storeData) {
+            // Update the user context with fresh data
+            login(storeData);
+            
+            const firstContactPerson = storeData.contactPersons?.[0];
+            setFormData({
+              storeName: storeData.storeName || '',
+              email: storeData.storeEmail || storeData.email || '',
+              // Address fields from database
+              streetNumber: storeData.address?.streetNumber || '',
+              streetName: storeData.address?.streetName || '',
+              suburb: storeData.address?.suburb || '',
+              city: storeData.address?.city || '',
+              postalCode: storeData.address?.postalCode || '',
+              province: storeData.address?.province || '',
+              country: storeData.address?.country || 'South Africa',
+              // Contact person fields from database
+              contactPersonFirstName: firstContactPerson?.firstName || '',
+              contactPersonLastName: firstContactPerson?.lastName || '',
+              contactPersonEmail: firstContactPerson?.emailAddress || '',
+              contactPersonPhone: firstContactPerson?.cellPhoneNumber || ''
+            });
+            setIsDataLoaded(true);
+          }
+        } catch (error) {
+          console.error('Error loading profile data:', error);
+          setError('Failed to load profile data');
+        }
+      }
+    };
+
+    loadProfileData();
+  }, [user?.id]); // Only depend on user.id to prevent re-triggering
 
   const handleChange = (e) => {
     setFormData({
@@ -102,58 +120,97 @@ const ProfilePage = () => {
   };
 
   const handleSave = async () => {
+    if (!user) {
+      setError('User information not available');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setSuccess('');
 
     try {
-      let response;
+      console.log('Updating store profile with data:', formData);
       
-      if (user.role === 'ADMIN') {
-        // Update admin profile
-        const updateData = {
-          id: user.id,
-          username: formData.username,
-          email: formData.email,
-          phoneNumber: formData.phone
+      // Prepare only the fields that have changed for partial update (like mobile app)
+      const partialUpdateData = {};
+      
+      // Check if basic store info has changed
+      if (formData.storeName !== user.storeName) {
+        partialUpdateData.storeName = formData.storeName;
+      }
+      if (formData.email !== (user.storeEmail || user.email)) {
+        partialUpdateData.storeEmail = formData.email;
+      }
+      
+      // Check if address has changed
+      const addressChanged = 
+        formData.streetNumber !== user.address?.streetNumber ||
+        formData.streetName !== user.address?.streetName ||
+        formData.suburb !== user.address?.suburb ||
+        formData.city !== user.address?.city ||
+        formData.postalCode !== user.address?.postalCode ||
+        formData.province !== user.address?.province ||
+        formData.country !== user.address?.country;
+        
+      if (addressChanged) {
+        partialUpdateData.address = {
+          streetNumber: formData.streetNumber,
+          streetName: formData.streetName,
+          suburb: formData.suburb,
+          city: formData.city,
+          postalCode: formData.postalCode,
+          province: formData.province,
+          country: formData.country,
         };
-        response = await AdminApi.update(updateData);
-      } else {
-        // Update store profile
-        const updateData = {
-          storeNumber: user.storeNumber,
-          storeName: formData.storeName,
-          storeEmail: formData.email,
-          address: {
-            streetNumber: formData.streetNumber,
-            streetName: formData.streetName,
-            suburb: formData.suburb,
-            city: formData.city,
-            postalCode: formData.postalCode,
-            province: formData.province,
-            country: formData.country
-          },
-          contactPersons: [{
+      }
+      
+      // Check if contact person has changed
+      const contactChanged = 
+        formData.contactPersonFirstName !== user.contactPersons?.[0]?.firstName ||
+        formData.contactPersonLastName !== user.contactPersons?.[0]?.lastName ||
+        formData.contactPersonEmail !== user.contactPersons?.[0]?.emailAddress ||
+        formData.contactPersonPhone !== user.contactPersons?.[0]?.cellPhoneNumber;
+        
+      if (contactChanged) {
+        partialUpdateData.contactPersons = user.contactPersons?.map((contact, index) => 
+          index === 0 ? {
+            contactPersonId: contact.contactPersonId,
             firstName: formData.contactPersonFirstName,
             lastName: formData.contactPersonLastName,
             emailAddress: formData.contactPersonEmail,
             cellPhoneNumber: formData.contactPersonPhone
-          }]
-        };
-        response = await RetailStoreApi.update(updateData);
+          } : {
+            contactPersonId: contact.contactPersonId,
+            firstName: contact.firstName,
+            lastName: contact.lastName,
+            emailAddress: contact.emailAddress,
+            cellPhoneNumber: contact.cellPhoneNumber
+          }
+        ) || [];
       }
       
-      if (response) {
-        // Update the user context with new data
-        login(response);
-        setSuccess('Profile updated successfully!');
+      // If no changes detected, show message and return
+      if (Object.keys(partialUpdateData).length === 0) {
+        setSuccess('No changes detected to update.');
         setIsEditing(false);
-      } else {
-        setError('Failed to update profile');
+        return;
       }
+      
+      console.log('Sending partial update request to backend:', partialUpdateData);
+      
+      // Call the partial update API endpoint (like mobile app)
+      const updatedData = await RetailStoreApi.partialUpdate(user.storeId || user.id, partialUpdateData);
+      console.log('Store updated successfully via partial update API:', updatedData);
+      
+      // Update the context with the new data
+      login(updatedData);
+      
+      setIsEditing(false);
+      setSuccess('Profile updated successfully!');
     } catch (error) {
-      console.error('Profile update error:', error);
-      setError(error.message || 'Failed to update profile');
+      console.error('Error updating profile:', error);
+      setError(`Failed to update profile: ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -209,10 +266,70 @@ const ProfilePage = () => {
     }
   };
 
+  // Function to refresh user and store data (like mobile app)
+  const refreshProfileData = async () => {
+    if (!user?.id) return;
+    
+    try {
+      setLoading(true);
+      console.log('Refreshing profile data for user ID:', user.id);
+      
+      // Refresh store data from API
+      const refreshedStore = await RetailStoreApi.read(user.id);
+      console.log('Refreshed store data:', refreshedStore);
+      
+      if (refreshedStore) {
+        // Update the user context with fresh data
+        login(refreshedStore);
+        
+        const firstContactPerson = refreshedStore.contactPersons?.[0];
+        setFormData({
+          storeName: refreshedStore.storeName || '',
+          email: refreshedStore.storeEmail || refreshedStore.email || '',
+          // Address fields from database
+          streetNumber: refreshedStore.address?.streetNumber || '',
+          streetName: refreshedStore.address?.streetName || '',
+          suburb: refreshedStore.address?.suburb || '',
+          city: refreshedStore.address?.city || '',
+          postalCode: refreshedStore.address?.postalCode || '',
+          province: refreshedStore.address?.province || '',
+          country: refreshedStore.address?.country || 'South Africa',
+          // Contact person fields from database
+          contactPersonFirstName: firstContactPerson?.firstName || '',
+          contactPersonLastName: firstContactPerson?.lastName || '',
+          contactPersonEmail: firstContactPerson?.emailAddress || '',
+          contactPersonPhone: firstContactPerson?.cellPhoneNumber || ''
+        });
+        setIsDataLoaded(true);
+        setSuccess('Profile data refreshed successfully');
+      }
+    } catch (error) {
+      console.error('Error refreshing profile data:', error);
+      setError('Failed to refresh profile data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/');
   };
+
+  // Show loading state if user data is not loaded
+  if (!user && !isDataLoaded) {
+    return (
+      <div className="App">
+        <Header />
+        <div className="container">
+          <div className="loading-container">
+            <div className="loading-spinner"></div>
+            <p>Loading profile...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="App">
@@ -229,9 +346,20 @@ const ProfilePage = () => {
               <p>{user?.role === 'ADMIN' ? 'Admin Account' : 'Retail Store Account'}</p>
             </div>
             <div className="profile-actions-header">
+              {!isEditing && (
+                <button 
+                  className="btn btn-secondary"
+                  onClick={refreshProfileData}
+                  disabled={loading}
+                >
+                  <RefreshCw size={16} />
+                  Refresh
+                </button>
+              )}
               <button 
                 className="btn btn-secondary"
                 onClick={() => setIsEditing(!isEditing)}
+                disabled={loading}
               >
                 <Edit size={16} />
                 {isEditing ? 'Cancel' : 'Edit Profile'}
@@ -239,6 +367,7 @@ const ProfilePage = () => {
               <button 
                 className="btn btn-outline"
                 onClick={() => setShowPasswordForm(!showPasswordForm)}
+                disabled={loading}
               >
                 <Lock size={16} />
                 Change Password
@@ -280,36 +409,12 @@ const ProfilePage = () => {
                   </div>
                   
                   <div className="form-group">
-                    <label htmlFor="username">Username</label>
-                    <input
-                      type="text"
-                      id="username"
-                      name="username"
-                      value={formData.username}
-                      onChange={handleChange}
-                      className="form-input"
-                    />
-                  </div>
-                  
-                  <div className="form-group">
                     <label htmlFor="email">Email</label>
                     <input
                       type="email"
                       id="email"
                       name="email"
                       value={formData.email}
-                      onChange={handleChange}
-                      className="form-input"
-                    />
-                  </div>
-                  
-                  <div className="form-group">
-                    <label htmlFor="phone">Phone</label>
-                    <input
-                      type="tel"
-                      id="phone"
-                      name="phone"
-                      value={formData.phone}
                       onChange={handleChange}
                       className="form-input"
                     />
@@ -493,16 +598,8 @@ const ProfilePage = () => {
                     <span className="detail-value">{user?.storeName || 'N/A'}</span>
                   </div>
                   <div className="detail-row">
-                    <span className="detail-label">Username:</span>
-                    <span className="detail-value">{user?.username || 'N/A'}</span>
-                  </div>
-                  <div className="detail-row">
                     <span className="detail-label">Email:</span>
                     <span className="detail-value">{user?.storeEmail || user?.email || 'N/A'}</span>
-                  </div>
-                  <div className="detail-row">
-                    <span className="detail-label">Phone:</span>
-                    <span className="detail-value">{user?.phone || 'N/A'}</span>
                   </div>
                   {/* Address Fields - Individual Display */}
                   <div className="profile-section">

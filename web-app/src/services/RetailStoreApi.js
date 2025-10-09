@@ -25,18 +25,25 @@ class RetailStoreApi {
     }
   }
 
-  // Partial update retail store
+  // Partial update retail store (with authentication)
   async partialUpdate(storeId, updateData) {
     try {
+      // Get JWT token from localStorage
+      const token = localStorage.getItem('token');
+      
       const response = await fetch(`${API_CONFIG.BASE_URL}/store/update/${storeId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
         },
         body: JSON.stringify(updateData),
       });
       
       if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please login again.');
+        }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
@@ -48,11 +55,24 @@ class RetailStoreApi {
   }
 
 
-  // Get retail store by ID
+  // Get retail store by ID (with authentication)
   async read(storeId) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/${storeId}`);
+      // Get JWT token from localStorage
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_CONFIG.BASE_URL}/store/read/${storeId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+      });
+      
       if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please login again.');
+        }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       return await response.json();

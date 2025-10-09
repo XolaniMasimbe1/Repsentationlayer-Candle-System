@@ -32,7 +32,7 @@ export default function LoginPage() {
     email: '',
     password: '',
   });
-  const [userType, setUserType] = useState('store'); // 'store', 'admin', 'driver'
+  const [userType, setUserType] = useState('store'); // Only 'store' for retail store users
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -46,40 +46,17 @@ export default function LoginPage() {
     try {
       let result;
       
-      // Use JWT authentication for all user types
-      if (userType === 'store') {
-        // Use JWT AuthService for store login
-        result = await AuthService.login(formData.email, formData.password);
-      } else if (userType === 'admin') {
-        // For admin, we need to use the admin-specific endpoint
-        // For now, use the universal login which will try both admin and store
-        result = await AuthService.login(formData.email, formData.password);
-      } else if (userType === 'driver') {
-        // For driver, use the old API for now
-        result = await DriverApi.login({
-          username: formData.email,
-          passwordHash: formData.password
-        });
-      }
+      // Use JWT authentication for retail store users only
+      result = await AuthService.login(formData.email, formData.password);
 
       if (result) {
         console.log('Login successful for', userType, ':', result);
         
-        // Set user data based on type
-        if (userType === 'store') {
-          setUser(result.user);
-          setStoreInfo(result.user);
-          // Navigate to home page with products for store users
-          router.replace('/');
-        } else if (userType === 'admin') {
-          setUser(result.user);
-          // Navigate to admin dashboard for admin users
-          router.replace('/admin-dashboard');
-        } else if (userType === 'driver') {
-          setUser(result);
-          // Navigate to home page with products for driver users
-          router.replace('/');
-        }
+        // Set user data for retail store users
+        setUser(result.user);
+        setStoreInfo(result.user);
+        // Navigate to home page with products for store users
+        router.replace('/');
       } else {
         Alert.alert('Error', 'Invalid credentials');
       }
@@ -154,35 +131,14 @@ export default function LoginPage() {
           <Text style={styles.subtitle}>Sign in to your account</Text>
         </View>
 
-        {/* User Type Selection */}
+        {/* Retail Store Login Only */}
         <View style={styles.userTypeContainer}>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'store' && styles.activeUserType]}
-            onPress={() => setUserType('store')}
-          >
-            <User size={20} color={userType === 'store' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'store' && styles.activeUserTypeText]}>
+          <View style={[styles.userTypeButton, styles.activeUserType]}>
+            <User size={20} color="#FFFFFF" />
+            <Text style={[styles.userTypeText, styles.activeUserTypeText]}>
               Store Owner
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'admin' && styles.activeUserType]}
-            onPress={() => setUserType('admin')}
-          >
-            <User size={20} color={userType === 'admin' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'admin' && styles.activeUserTypeText]}>
-              Admin
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'driver' && styles.activeUserType]}
-            onPress={() => setUserType('driver')}
-          >
-            <User size={20} color={userType === 'driver' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'driver' && styles.activeUserTypeText]}>
-              Driver
-            </Text>
-          </TouchableOpacity>
+          </View>
         </View>
 
         {/* Login Form */}
