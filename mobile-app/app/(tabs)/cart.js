@@ -45,7 +45,6 @@ import { Minus, Plus, Trash2, ShoppingBag, CreditCard, FileText, Check, AlertCir
 import { useCart } from '@/context/CartContext';
 import { RetailStoreApi, OrderApi, InvoiceApi, DeliveryApi } from '../../../services';
 import { router } from 'expo-router';
-import ConnectivityTest from '../../components/ConnectivityTest';
 
 export default function CartScreen() {
   const { 
@@ -248,8 +247,6 @@ export default function CartScreen() {
           </View>
         )}
 
-        {/* Connectivity Test - Debug Only */}
-        <ConnectivityTest />
 
         {/* Order Summary */}
         <View style={styles.orderSummary}>
