@@ -86,14 +86,20 @@ class SecureApiService {
         }
       }
 
+      // Get JWT token
+      const token = await authService.getToken();
+      if (!token) {
+        throw new Error('No authentication token available');
+      }
+
       // Prepare request
       const url = `${this.baseURL}${endpoint}`;
       const requestOptions = {
         method,
-        credentials: 'include', // Include session cookies
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`,
           ...options.headers,
         },
         ...options,

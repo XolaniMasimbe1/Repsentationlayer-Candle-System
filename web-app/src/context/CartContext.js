@@ -81,6 +81,15 @@ export const CartProvider = ({ children }) => {
     return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
   };
 
+  const isProductInCart = (productNumber) => {
+    return cartItems.some(item => item.productNumber === productNumber);
+  };
+
+  const getProductQuantityInCart = (productNumber) => {
+    const item = cartItems.find(item => item.productNumber === productNumber);
+    return item ? item.quantity : 0;
+  };
+
   const value = {
     cartItems,
     addToCart,
@@ -89,6 +98,8 @@ export const CartProvider = ({ children }) => {
     clearCart,
     getTotalItems,
     getTotalPrice,
+    isProductInCart,
+    getProductQuantityInCart,
     loading
   };
 

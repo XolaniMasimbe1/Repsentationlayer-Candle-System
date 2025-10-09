@@ -33,27 +33,18 @@ import { useCart } from '../context/CartContext';
 export default function IndexScreen() {
   const { user, store } = useCart();
 
-  // Check if user is authenticated
+  // Check if user is authenticated (retail store users only)
   const isLoggedIn = user && user.username;
   const isStoreOwner = isLoggedIn && store && store.storeNumber;
-  const isAdmin = isLoggedIn && user.adminId; // Admin has adminId property
 
   console.log('IndexScreen - Auth check:', {
     hasUser: !!user,
     hasStore: !!store,
     userUsername: user?.username,
-    userAdminId: user?.adminId,
     storeNumber: store?.storeNumber,
     isLoggedIn: isLoggedIn,
     isStoreOwner: isStoreOwner,
-    isAdmin: isAdmin,
   });
-
-  // If admin is logged in, redirect to admin dashboard
-  if (isAdmin) {
-    console.log('IndexScreen - Admin is logged in, redirecting to admin dashboard');
-    return <Redirect href="/admin-dashboard" />;
-  }
 
   // If store owner is logged in, redirect to tabs
   if (isStoreOwner) {

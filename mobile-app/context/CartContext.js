@@ -34,6 +34,7 @@ import {
   DeliveryApi,
   OrderItemApi 
 } from '../../services';
+import AuthService from '../services/AuthService';
 
 const CartContext = createContext();
 
@@ -44,10 +45,49 @@ export function CartProvider({ children }) {
   const [user, setUser] = useState(null);
   const [store, setStore] = useState(null);
 
-  // Load user data on mount
+  // Load user data on mount - Check for stored authentication
   useEffect(() => {
-    
+    loadStoredAuthData();
   }, []);
+
+  // Function to load stored authentication data
+  const loadStoredAuthData = async () => {
+    try {
+      console.log('CartContext - Checking for stored authentication...');
+      
+      // Check if user is authenticated
+      const isAuth = await AuthService.isAuthenticated();
+      if (isAuth) {
+        console.log('CartContext - User is authenticated, loading user data...');
+        
+        // Get stored user data
+        const userData = await AuthService.getUser();
+        if (userData) {
+          console.log('CartContext - Loaded user data from storage:', userData);
+          setUser(userData);
+          
+          // If user has storeId, load store data
+          if (userData.storeId || userData.id) {
+            const storeId = userData.storeId || userData.id;
+            console.log('CartContext - Loading store data for ID:', storeId);
+            
+            try {
+              const storeData = await RetailStoreApi.read(storeId);
+              console.log('CartContext - Loaded store data:', storeData);
+              setStore(storeData);
+            } catch (error) {
+              console.error('CartContext - Error loading store data:', error);
+              // Don't clear user data if store loading fails
+            }
+          }
+        }
+      } else {
+        console.log('CartContext - No stored authentication found');
+      }
+    } catch (error) {
+      console.error('CartContext - Error loading stored auth data:', error);
+    }
+  };
 
   const addToCart = (product) => {
     setCartItems(currentItems => {
@@ -114,11 +154,13 @@ export function CartProvider({ children }) {
       const totalAmount = getCartTotal();
 
       // Create order items
-      const orderItems = cartItems.map(item => ({
-        quantity: item.quantity,
-        unitPrice: item.price,
-        product: item
-      }));
+      const orderItems = cartItems.map((item, index) => {
+        return {
+          quantity: item.quantity,
+          unitPrice: item.price,
+          product: item
+        };
+      });
 
       // Create order data
       const orderData = {
@@ -148,11 +190,13 @@ export function CartProvider({ children }) {
   };
 
   const loadOrders = async () => {
-    if (!store?.storeNumber) return;
+    if (!store?.storeId) {
+      return;
+    }
     
     setLoading(true);
     try {
-      const storeOrders = await OrderApi.getOrdersByStoreNumber(store.storeNumber);
+      const storeOrders = await OrderApi.getOrdersByStoreId(store.storeId);
       setOrders(storeOrders);
     } catch (error) {
       console.error('Error loading orders:', error);
@@ -199,9 +243,30 @@ export function CartProvider({ children }) {
     setStore(storeInfo);
   };
 
-  const loadStoreInfo = async (storeNumber) => {
+  // Login function to set user and store data
+  const login = async (userData, storeData = null) => {
+    console.log('CartContext - Setting user data:', userData);
+    setUser(userData);
+    
+    if (storeData) {
+      console.log('CartContext - Setting store data:', storeData);
+      setStore(storeData);
+    } else if (userData.storeId || userData.id) {
+      // Load store data if not provided
+      const storeId = userData.storeId || userData.id;
+      try {
+        const storeData = await RetailStoreApi.read(storeId);
+        console.log('CartContext - Loaded store data after login:', storeData);
+        setStore(storeData);
+      } catch (error) {
+        console.error('CartContext - Error loading store data after login:', error);
+      }
+    }
+  };
+
+  const loadStoreInfo = async (storeId) => {
     try {
-      const storeData = await RetailStoreApi.readByStoreNumber(storeNumber);
+      const storeData = await RetailStoreApi.read(storeId);
       console.log('Loading store info:', storeData);
       setStore(storeData);
       return storeData;
@@ -261,8 +326,16 @@ export function CartProvider({ children }) {
   };
 
   // User management
-  const logout = () => {
+  const logout = async () => {
     console.log('CartContext - Starting logout process...');
+    
+    try {
+      // Clear stored authentication data
+      await AuthService.logout();
+      console.log('CartContext - Stored auth data cleared');
+    } catch (error) {
+      console.error('CartContext - Error clearing stored auth data:', error);
+    }
     
     // Clear all user-related state
     setUser(null);
@@ -274,6 +347,12 @@ export function CartProvider({ children }) {
     
     // Note: Navigation should be handled by the component that calls logout
     // This avoids circular dependency issues with expo-router
+  };
+
+  // Function to manually refresh authentication data
+  const refreshAuthData = async () => {
+    console.log('CartContext - Manually refreshing authentication data...');
+    await loadStoredAuthData();
   };
 
   return (
@@ -305,7 +384,9 @@ export function CartProvider({ children }) {
       // User state
       user,
       setUser,
+      login,
       logout,
+      refreshAuthData,
       
       // Product management
       refreshProducts,

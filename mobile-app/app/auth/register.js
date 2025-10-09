@@ -99,22 +99,8 @@ export default function RegisterPage() {
   };
 
   const validateForm = () => {
-    let validation;
-    
-    switch (userType) {
-      case 'store':
-        validation = FormValidation.validateStoreRegistration(formData);
-        break;
-      case 'admin':
-        validation = FormValidation.validateAdminRegistration(formData);
-        break;
-      case 'driver':
-        validation = FormValidation.validateDriverRegistration(formData);
-        break;
-      default:
-        validation = { isValid: false, errors: {} };
-    }
-    
+    // Only validate store registration
+    const validation = FormValidation.validateStoreRegistration(formData);
     setValidationErrors(validation.errors);
     return validation.isValid;
   };
@@ -128,66 +114,38 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      let result;
+      // Only handle store registration
+      const registrationData = {
+        storeName: formData.storeName,
+        storeEmail: formData.storeEmail,
+        passwordHash: formData.password,
+        address: {
+          streetNumber: formData.streetNumber,
+          streetName: formData.streetName,
+          suburb: formData.suburb,
+          city: formData.city,
+          province: formData.province,
+          postalCode: formData.postalCode,
+          country: formData.country
+        },
+        contacts: [{
+          firstName: formData.contactFirstName,
+          lastName: formData.contactLastName,
+          email: formData.contactEmail,
+          phone: InputFormatter.cleanPhoneNumber(formData.contactPhone)
+        }]
+      };
       
-      // Registration based on user type
-      if (userType === 'store') {
-        const registrationData = {
-          storeName: formData.storeName,
-          storeEmail: formData.storeEmail,
-          passwordHash: formData.password,
-          address: {
-            streetNumber: formData.streetNumber,
-            streetName: formData.streetName,
-            suburb: formData.suburb,
-            city: formData.city,
-            province: formData.province,
-            postalCode: formData.postalCode,
-            country: formData.country
-          },
-          contacts: [{
-            firstName: formData.contactFirstName,
-            lastName: formData.contactLastName,
-            email: formData.contactEmail,
-            phone: InputFormatter.cleanPhoneNumber(formData.contactPhone)
-          }]
-        };
-        
-        result = await RetailStoreApi.createCompleteStore(registrationData);
-      } else if (userType === 'admin') {
-        const registrationData = {
-          username: formData.username,
-          passwordHash: formData.password,
-          email: formData.adminEmail,
-          phoneNumber: InputFormatter.cleanPhoneNumber(formData.adminPhoneNumber)
-        };
-        
-        result = await AdminApi.register(registrationData);
-      } else if (userType === 'driver') {
-        const registrationData = {
-          username: formData.username,
-          passwordHash: formData.password,
-          email: formData.driverEmail,
-          phoneNumber: InputFormatter.cleanPhoneNumber(formData.driverPhoneNumber),
-          licenseNumber: formData.licenseNumber,
-          vehicleType: formData.vehicleType
-        };
-        
-        result = await DriverApi.register(registrationData);
-      }
+      const result = await RetailStoreApi.createCompleteStore(registrationData);
 
       if (result) {
-        console.log('Registration successful for', userType, ':', result);
+        console.log('Store registration successful:', result);
         
-        // Set user data based on type
-        if (userType === 'store') {
-          setUser(result);
-          setStoreInfo(result);
-        } else {
-          setUser(result);
-        }
+        // Set user data for store
+        setUser(result);
+        setStoreInfo(result);
         
-        Alert.alert('Success', `${userType.charAt(0).toUpperCase() + userType.slice(1)} registered successfully`, [
+        Alert.alert('Success', 'Store registered successfully', [
           { text: 'OK', onPress: () => router.back() }
         ]);
       } else {
@@ -227,35 +185,14 @@ export default function RegisterPage() {
           <Text style={styles.subtitle}>Join Ezelina Candle System</Text>
         </View>
 
-        {/* User Type Selection */}
+        {/* Retail Store Registration Only */}
         <View style={styles.userTypeContainer}>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'store' && styles.activeUserType]}
-            onPress={() => setUserType('store')}
-          >
-            <Store size={20} color={userType === 'store' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'store' && styles.activeUserTypeText]}>
+          <View style={[styles.userTypeButton, styles.activeUserType]}>
+            <Store size={20} color="#FFFFFF" />
+            <Text style={[styles.userTypeText, styles.activeUserTypeText]}>
               Store Owner
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'admin' && styles.activeUserType]}
-            onPress={() => setUserType('admin')}
-          >
-            <Shield size={20} color={userType === 'admin' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'admin' && styles.activeUserTypeText]}>
-              Admin
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'driver' && styles.activeUserType]}
-            onPress={() => setUserType('driver')}
-          >
-            <Truck size={20} color={userType === 'driver' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'driver' && styles.activeUserTypeText]}>
-              Driver
-            </Text>
-          </TouchableOpacity>
+          </View>
         </View>
 
         {/* Registration Form */}

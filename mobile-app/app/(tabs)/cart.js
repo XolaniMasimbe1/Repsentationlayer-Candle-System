@@ -132,13 +132,16 @@ export default function CartScreen() {
 
   const createOrderSimple = async () => {
     try {
-      console.log('Creating order...');
+      // Validate cart has items
+      if (cartItems.length === 0) {
+        throw new Error('Cart is empty');
+      }
       
       // Prepare order data - ensure we have valid product references
       const orderData = {
         orderStatus: 'Pending',
         retailStore: store,
-        orderItems: cartItems.map(item => {
+        orderItems: cartItems.map((item, index) => {
           // Validate that the product exists and has the correct structure
           if (!item.productNumber) {
             throw new Error(`Invalid product data for item: ${item.name}`);
@@ -155,13 +158,8 @@ export default function CartScreen() {
         totalAmount: calculateTotal()
       };
 
-      console.log('Order data prepared:', orderData);
-      console.log('Cart items being processed:', cartItems);
-      console.log('Order data JSON:', JSON.stringify(orderData, null, 2));
-      
       // Create the complete order
       const createdOrder = await OrderApi.createCompleteOrder(orderData);
-      console.log('Order created successfully:', createdOrder);
       
       return createdOrder;
     } catch (error) {
@@ -197,7 +195,7 @@ export default function CartScreen() {
       
       Alert.alert(
         'Order Confirmed!',
-        `Order ${createdOrder.orderNumber} has been created successfully.\n\nTotal Amount: R${calculateTotal().toFixed(2)}\nStatus: ${createdOrder.orderStatus}`,
+        `Order ${createdOrder.orderNumber} has been created successfully.\n\nItems: ${cartItems.length} products\nTotal Amount: R${calculateTotal().toFixed(2)}\nStatus: ${createdOrder.orderStatus}`,
         [
           {
             text: 'OK',

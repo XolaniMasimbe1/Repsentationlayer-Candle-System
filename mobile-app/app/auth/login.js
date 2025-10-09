@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, User } from 'lucide-react-native';
 import { RetailStoreApi, AdminApi, DriverApi } from '../../../services';
+import AuthService from '../../services/AuthService';
 import { useCart } from '../../context/CartContext';
 import { router } from 'expo-router';
 
@@ -31,7 +32,7 @@ export default function LoginPage() {
     email: '',
     password: '',
   });
-  const [userType, setUserType] = useState('store'); // 'store', 'admin', 'driver'
+  const [userType, setUserType] = useState('store'); // Only 'store' for retail store users
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -45,48 +46,59 @@ export default function LoginPage() {
     try {
       let result;
       
-      // Login based on user type
-      if (userType === 'store') {
-        result = await RetailStoreApi.login({
-          storeEmail: formData.email,
-          passwordHash: formData.password
-        });
-      } else if (userType === 'admin') {
-        result = await AdminApi.login({
-          username: formData.email, // Admin uses username as email
-          passwordHash: formData.password
-        });
-      } else if (userType === 'driver') {
-        result = await DriverApi.login({
-          username: formData.email, // Driver uses username as email
-          passwordHash: formData.password
-        });
-      }
+      // Use JWT authentication for retail store users only
+      result = await AuthService.login(formData.email, formData.password);
 
       if (result) {
         console.log('Login successful for', userType, ':', result);
         
-        // Set user data based on type
-        if (userType === 'store') {
-          setUser(result);
-          setStoreInfo(result);
-          // Navigate to home page with products for store users
-          router.replace('/');
-        } else if (userType === 'admin') {
-          setUser(result);
-          // Navigate to admin dashboard for admin users
-          router.replace('/admin-dashboard');
-        } else if (userType === 'driver') {
-          setUser(result);
-          // Navigate to home page with products for driver users
-          router.replace('/');
-        }
+        // Set user data for retail store users
+        setUser(result.user);
+        setStoreInfo(result.user);
+        // Navigate to home page with products for store users
+        router.replace('/');
       } else {
         Alert.alert('Error', 'Invalid credentials');
       }
     } catch (error) {
       console.error('Login error:', error);
-      Alert.alert('Error', 'Login failed. Please try again.');
+      console.error('Error message:', error.message);
+      
+      // Handle specific error cases with user-friendly messages
+      if (error.message.includes('Your account has been blocked') || 
+          error.message.includes('Account is blocked') || 
+          error.message.includes('blocked') || 
+          error.message.includes('admin blocked')) {
+        Alert.alert(
+          '🚫 Account Blocked', 
+          'Your account is blocked because the admin blocked it. Please contact the administrator for assistance.',
+          [{ text: 'OK', style: 'default' }]
+        );
+      } else if (error.message.includes('Invalid password')) {
+        Alert.alert(
+          '🔒 Wrong Password', 
+          'Incorrect password. Please check your password and try again.',
+          [{ text: 'Try Again', style: 'default' }]
+        );
+      } else if (error.message.includes('Store not found') || error.message.includes('Admin not found')) {
+        Alert.alert(
+          '📧 Wrong Email', 
+          'No account found with this email address. Please check your email address.',
+          [{ text: 'OK', style: 'default' }]
+        );
+      } else if (error.message.includes('Invalid login data')) {
+        Alert.alert(
+          '⚠️ Invalid Data', 
+          'Please check all fields and try again.',
+          [{ text: 'OK', style: 'default' }]
+        );
+      } else {
+        Alert.alert(
+          '❌ Login Failed', 
+          'Unable to sign in. Please check your internet connection and try again.',
+          [{ text: 'OK', style: 'default' }]
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -119,35 +131,14 @@ export default function LoginPage() {
           <Text style={styles.subtitle}>Sign in to your account</Text>
         </View>
 
-        {/* User Type Selection */}
+        {/* Retail Store Login Only */}
         <View style={styles.userTypeContainer}>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'store' && styles.activeUserType]}
-            onPress={() => setUserType('store')}
-          >
-            <User size={20} color={userType === 'store' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'store' && styles.activeUserTypeText]}>
+          <View style={[styles.userTypeButton, styles.activeUserType]}>
+            <User size={20} color="#FFFFFF" />
+            <Text style={[styles.userTypeText, styles.activeUserTypeText]}>
               Store Owner
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'admin' && styles.activeUserType]}
-            onPress={() => setUserType('admin')}
-          >
-            <User size={20} color={userType === 'admin' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'admin' && styles.activeUserTypeText]}>
-              Admin
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.userTypeButton, userType === 'driver' && styles.activeUserType]}
-            onPress={() => setUserType('driver')}
-          >
-            <User size={20} color={userType === 'driver' ? '#FFFFFF' : '#6B7280'} />
-            <Text style={[styles.userTypeText, userType === 'driver' && styles.activeUserTypeText]}>
-              Driver
-            </Text>
-          </TouchableOpacity>
+          </View>
         </View>
 
         {/* Login Form */}
@@ -189,6 +180,14 @@ export default function LoginPage() {
               )}
             </TouchableOpacity>
           </View>
+
+          {/* Forgot Password Link */}
+          <TouchableOpacity 
+            style={styles.forgotPassword}
+            onPress={() => router.push('/auth/forgot-password')}
+          >
+            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+          </TouchableOpacity>
 
 
           {/* Login Button */}

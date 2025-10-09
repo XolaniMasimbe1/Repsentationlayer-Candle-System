@@ -15,14 +15,8 @@ const Header = () => {
   };
 
   const handleCartClick = () => {
-    if (!isAuthenticated) {
-      const shouldLogin = window.confirm('Please sign in to view your cart. Would you like to sign in now?');
-      if (shouldLogin) {
-        navigate('/login');
-      }
-    } else {
-      navigate('/cart');
-    }
+    // Allow cart access without authentication (like mobile app)
+    navigate('/cart');
   };
 
   return (
@@ -43,7 +37,7 @@ const Header = () => {
 
           <nav className="nav">
             <Link to="/" className="nav-link">Home</Link>
-            <Link to="/orders" className="nav-link">Orders</Link>
+            {isAuthenticated && <Link to="/orders" className="nav-link">Orders</Link>}
             
             <button 
               className="btn btn-secondary"

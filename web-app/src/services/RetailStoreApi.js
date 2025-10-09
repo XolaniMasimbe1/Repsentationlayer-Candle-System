@@ -1,98 +1,7 @@
-/**
- * Retail Store API Service for Candle System
- * 
- * This service handles all retail store-related API operations including CRUD operations,
- * store authentication, and store management functionality.
- * 
- * References:
- * - React Native Fetch API: https://reactnative.dev/docs/network
- * - RESTful API Design: https://restfulapi.net/
- * - Authentication Flow: https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
- * - Error Handling in React Native: https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
- * 
- * YouTube Tutorials Referenced:
- * - "React Native API Calls with Fetch" by Programming with Mosh
- * - "Authentication in React Native" by The Net Ninja
- * - "Error Handling in React Native" by Codevolution
- * - "RESTful API Integration" by Academind
- * 
- * Stack Overflow References:
- * - https://stackoverflow.com/questions/43051291/attach-authorization-header-for-all-axios-requests
- * - https://stackoverflow.com/questions/30008114/how-do-i-promise-all-an-array-of-api-calls
- * - https://stackoverflow.com/questions/35411423/how-to-dispatch-a-redux-action-with-a-timeout
- * 
- * Baeldung References:
- * - https://www.baeldung.com/spring-security-login
- * - https://www.baeldung.com/rest-api-error-handling-best-practices
- */
 import API_CONFIG from './config';
-import { Province, getProvinceDisplayName, getProvinceOptions } from './enums';
 
 class RetailStoreApi {
-  // Create a new retail store
-  async create(retailStoreData) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/create`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(retailStoreData),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-      }
-      
-      return await response.json();
-    } catch (error) {
-      console.error('RetailStore API Error - create:', error);
-      throw new Error(error.message || 'Failed to create retail store');
-    }
-  }
 
-  // Read retail store by store ID
-  async readById(storeId) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/read/id/${storeId}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('RetailStore API Error - readById:', error);
-      throw new Error('Failed to fetch retail store by ID');
-    }
-  }
-
-  // Read retail store by store number
-  async readByStoreNumber(storeNumber) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/read/${storeNumber}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('RetailStore API Error - readByStoreNumber:', error);
-      throw new Error('Failed to fetch retail store by store number');
-    }
-  }
-
-  // Read retail store by user ID
-  async readByUserId(userId) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/read/user/${userId}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('RetailStore API Error - readByUserId:', error);
-      throw new Error('Failed to fetch retail store by user ID');
-    }
-  }
 
   // Update retail store
   async update(retailStoreData) {
@@ -116,6 +25,63 @@ class RetailStoreApi {
     }
   }
 
+  // Partial update retail store (with authentication)
+  async partialUpdate(storeId, updateData) {
+    try {
+      // Get JWT token from localStorage
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_CONFIG.BASE_URL}/store/update/${storeId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        body: JSON.stringify(updateData),
+      });
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please login again.');
+        }
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('RetailStore API Error - partialUpdate:', error);
+      throw new Error('Failed to partially update retail store');
+    }
+  }
+
+
+  // Get retail store by ID (with authentication)
+  async read(storeId) {
+    try {
+      // Get JWT token from localStorage
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_CONFIG.BASE_URL}/store/read/${storeId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+      });
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please login again.');
+        }
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('RetailStore API Error - read:', error);
+      throw new Error('Failed to fetch retail store');
+    }
+  }
+
   // Get all retail stores
   async getAll() {
     try {
@@ -123,176 +89,92 @@ class RetailStoreApi {
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      const stores = await response.json();
-      
-      // Transform stores to include display names and enhanced data
-      return stores.map(store => ({
-        ...store,
-        address: store.address ? {
-          ...store.address,
-          provinceDisplayName: getProvinceDisplayName(store.address.province),
-          fullAddress: this.formatFullAddress(store.address),
-        } : null,
-        contacts: store.contacts ? store.contacts.map(contact => ({
-          ...contact,
-          fullName: `${contact.firstName} ${contact.lastName}`,
-          createdAtFormatted: contact.createdAt ? 
-            new Date(contact.createdAt).toLocaleDateString() : null,
-          updatedAtFormatted: contact.updatedAt ? 
-            new Date(contact.updatedAt).toLocaleDateString() : null,
-        })) : [],
-        contactCount: store.contacts ? store.contacts.length : 0,
-        hasAddress: !!store.address,
-        hasContacts: store.contacts && store.contacts.length > 0,
-      }));
+      return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - getAll:', error);
       throw new Error('Failed to fetch retail stores');
     }
   }
 
-  // Register a new retail store
-  async register(storeData) {
+  // Register new retail store
+  async register(retailStoreData) {
     try {
       const response = await fetch(`${API_CONFIG.BASE_URL}/store/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(storeData),
+        body: JSON.stringify(retailStoreData),
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Registration failed');
+        const errorData = await response.json();
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
       
       return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - register:', error);
-      throw new Error(error.message || 'Registration failed');
+      throw new Error('Failed to register retail store');
     }
   }
 
-  // Login retail store
-  async login(loginData) {
+
+  // Get provinces
+  async getProvinces() {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/login`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/store/provinces`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('RetailStore API Error - getProvinces:', error);
+      throw new Error('Failed to fetch provinces');
+    }
+  }
+
+
+
+
+  // Block retail store account
+  async blockRetailStore(storeId) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/store/block/${storeId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(loginData),
       });
-      
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Login failed');
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP error! status: ${response.status}`);
       }
-      
       return await response.json();
     } catch (error) {
-      console.error('RetailStore API Error - login:', error);
-      throw new Error(error.message || 'Login failed');
+      console.error('RetailStore API Error - blockRetailStore:', error);
+      throw new Error('Failed to block retail store: ' + error.message);
     }
   }
 
-  // Format full address string
-  formatFullAddress(address) {
-    if (!address) return '';
-    
-    const parts = [
-      address.streetNumber,
-      address.streetName,
-      address.suburb,
-      address.city,
-      address.province,
-      address.postalCode,
-      address.country
-    ].filter(part => part && part.trim() !== '');
-    
-    return parts.join(', ');
-  }
-
-  // Get province options for UI
-  getProvinceOptions() {
-    return getProvinceOptions();
-  }
-
-  // Validate store data
-  validateStoreData(storeData) {
-    const errors = [];
-    
-    if (!storeData.storeName || storeData.storeName.trim() === '') {
-      errors.push('Store name is required');
-    }
-    
-    if (!storeData.storeEmail || storeData.storeEmail.trim() === '') {
-      errors.push('Store email is required');
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(storeData.storeEmail)) {
-      errors.push('Invalid email format');
-    }
-    
-    if (!storeData.passwordHash || storeData.passwordHash.trim() === '') {
-      errors.push('Password is required');
-    }
-    
-    // Validate address if provided
-    if (storeData.address) {
-      if (!storeData.address.streetNumber || storeData.address.streetNumber.trim() === '') {
-        errors.push('Street number is required');
-      }
-      
-      if (!storeData.address.streetName || storeData.address.streetName.trim() === '') {
-        errors.push('Street name is required');
-      }
-      
-      if (!storeData.address.city || storeData.address.city.trim() === '') {
-        errors.push('City is required');
-      }
-      
-      if (!storeData.address.province || storeData.address.province.trim() === '') {
-        errors.push('Province is required');
-      } else if (!Object.values(Province).includes(storeData.address.province)) {
-        errors.push('Invalid province');
-      }
-      
-      if (!storeData.address.postalCode || storeData.address.postalCode.trim() === '') {
-        errors.push('Postal code is required');
-      }
-    }
-    
-    // Validate contacts if provided (handle both 'contacts' and 'contactPersons' fields)
-    const contacts = storeData.contacts || storeData.contactPersons || [];
-    if (contacts && contacts.length > 0) {
-      contacts.forEach((contact, index) => {
-        if (!contact.firstName || contact.firstName.trim() === '') {
-          errors.push(`Contact ${index + 1}: First name is required`);
-        }
-        
-        if (!contact.lastName || contact.lastName.trim() === '') {
-          errors.push(`Contact ${index + 1}: Last name is required`);
-        }
-        
-        const email = contact.email || contact.emailAddress;
-        const phone = contact.phone || contact.cellPhoneNumber;
-        
-        if (!email || email.trim() === '') {
-          errors.push(`Contact ${index + 1}: Email is required`);
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          errors.push(`Contact ${index + 1}: Invalid email format`);
-        }
-        
-        if (!phone || phone.trim() === '') {
-          errors.push(`Contact ${index + 1}: Phone is required`);
-        }
+  // Unblock retail store account
+  async unblockRetailStore(storeId) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/store/unblock/${storeId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('RetailStore API Error - unblockRetailStore:', error);
+      throw new Error('Failed to unblock retail store: ' + error.message);
     }
-    
-    return {
-      isValid: errors.length === 0,
-      errors: errors
-    };
   }
 
   // Create store with complete data (address + contacts)
@@ -316,12 +198,6 @@ class RetailStoreApi {
       };
       
       console.log('Transformed data:', transformedData);
-      
-      // Validate the complete store data
-      const validation = this.validateStoreData(transformedData);
-      if (!validation.isValid) {
-        throw new Error('Validation failed: ' + validation.errors.join(', '));
-      }
 
       const response = await fetch(`${API_CONFIG.BASE_URL}/store/register`, {
         method: 'POST',
@@ -343,25 +219,23 @@ class RetailStoreApi {
         } catch (e) {
           errorData = { message: errorText };
         }
-        throw new Error(errorData.message || `Registration failed with status ${response.status}`);
+        
+        // Handle specific error cases
+        if (response.status === 400) {
+          throw new Error('Invalid registration data. Please check all fields.');
+        } else if (response.status === 409) {
+          throw new Error('Store email already exists. Please use a different email.');
+        } else if (response.status === 401) {
+          throw new Error('Registration endpoint is not accessible. Please contact support.');
+        } else {
+          throw new Error(errorData.message || `Registration failed with status ${response.status}`);
+        }
       }
       
       const result = await response.json();
       console.log('Registration successful:', result);
       
-      // Return enhanced result with display names
-      return {
-        ...result,
-        address: result.address ? {
-          ...result.address,
-          provinceDisplayName: getProvinceDisplayName(result.address.province),
-          fullAddress: this.formatFullAddress(result.address),
-        } : null,
-        contacts: result.contacts ? result.contacts.map(contact => ({
-          ...contact,
-          fullName: `${contact.firstName} ${contact.lastName}`,
-        })) : [],
-      };
+      return result;
     } catch (error) {
       console.error('RetailStore API Error - createCompleteStore:', error);
       if (error.name === 'TypeError' && error.message.includes('fetch')) {
