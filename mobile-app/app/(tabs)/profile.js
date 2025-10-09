@@ -47,6 +47,7 @@ export default function ProfileScreen() {
   const { user, store, setUser, setStoreInfo, logout } = useCart();
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [userInfo, setUserInfo] = useState({
     storeName: '',
     storeId: '',
@@ -67,48 +68,114 @@ export default function ProfileScreen() {
     contactPersonPhone: '',
   });
 
-  // Load user and store data when component mounts or when user/store changes
+  // Load user and store data when component mounts (only once)
   useEffect(() => {
-    if (store) {
-      const firstContactPerson = store.contactPersons?.[0];
-      setUserInfo({
-        storeName: store.storeName || '',
-        storeId: store.storeId || '',
-        storeEmail: store.storeEmail || '',
-        // Address details from database
-        streetNumber: store.address?.streetNumber || '',
-        streetName: store.address?.streetName || '',
-        suburb: store.address?.suburb || '',
-        city: store.address?.city || '',
-        postalCode: store.address?.postalCode || '',
-        province: store.address?.province || '',
-        country: store.address?.country || '',
-        // Contact person details from database
-        contactPersonId: firstContactPerson?.contactPersonId || '',
-        contactPersonFirstName: firstContactPerson?.firstName || '',
-        contactPersonLastName: firstContactPerson?.lastName || '',
-        contactPersonEmail: firstContactPerson?.emailAddress || '',
-        contactPersonPhone: firstContactPerson?.cellPhoneNumber || '',
-      });
-    }
-  }, [store]);
+    const loadProfileData = async () => {
+      if (isDataLoaded) return; // Prevent multiple loads
+      
+      if (user && user.id) {
+        try {
+          console.log('Loading profile data for user:', user);
+          // Load store data from API
+          const storeData = await RetailStoreApi.read(user.id);
+          console.log('Loaded store data:', storeData);
+          
+          if (storeData) {
+            setStoreInfo(storeData);
+            const firstContactPerson = storeData.contactPersons?.[0];
+            setUserInfo({
+              storeName: storeData.storeName || '',
+              storeId: storeData.storeId || '',
+              storeEmail: storeData.storeEmail || '',
+              // Address details from database
+              streetNumber: storeData.address?.streetNumber || '',
+              streetName: storeData.address?.streetName || '',
+              suburb: storeData.address?.suburb || '',
+              city: storeData.address?.city || '',
+              postalCode: storeData.address?.postalCode || '',
+              province: storeData.address?.province || '',
+              country: storeData.address?.country || '',
+              // Contact person details from database
+              contactPersonId: firstContactPerson?.contactPersonId || '',
+              contactPersonFirstName: firstContactPerson?.firstName || '',
+              contactPersonLastName: firstContactPerson?.lastName || '',
+              contactPersonEmail: firstContactPerson?.emailAddress || '',
+              contactPersonPhone: firstContactPerson?.cellPhoneNumber || '',
+            });
+            setIsDataLoaded(true);
+          }
+        } catch (error) {
+          console.error('Error loading profile data:', error);
+          Alert.alert('Error', 'Failed to load profile data');
+        }
+      } else if (store && !isDataLoaded) {
+        // Fallback to existing store data (only if not already loaded)
+        const firstContactPerson = store.contactPersons?.[0];
+        setUserInfo({
+          storeName: store.storeName || '',
+          storeId: store.storeId || '',
+          storeEmail: store.storeEmail || '',
+          // Address details from database
+          streetNumber: store.address?.streetNumber || '',
+          streetName: store.address?.streetName || '',
+          suburb: store.address?.suburb || '',
+          city: store.address?.city || '',
+          postalCode: store.address?.postalCode || '',
+          province: store.address?.province || '',
+          country: store.address?.country || '',
+          // Contact person details from database
+          contactPersonId: firstContactPerson?.contactPersonId || '',
+          contactPersonFirstName: firstContactPerson?.firstName || '',
+          contactPersonLastName: firstContactPerson?.lastName || '',
+          contactPersonEmail: firstContactPerson?.emailAddress || '',
+          contactPersonPhone: firstContactPerson?.cellPhoneNumber || '',
+        });
+        setIsDataLoaded(true);
+      }
+    };
+
+    loadProfileData();
+  }, [user, isDataLoaded]); // Removed 'store' from dependencies to prevent re-triggering
 
   // Function to refresh user and store data
   const refreshProfileData = async () => {
-    if (!user?.username) return;
+    if (!user?.id) return;
     
     try {
       setIsLoading(true);
-      // Refresh user data based on user type
-      if (store) {
-        // This is a store owner
-        const refreshedStore = await RetailStoreApi.read(store.storeId);
+      console.log('Refreshing profile data for user ID:', user.id);
+      
+      // Reset data loaded flag to allow fresh load
+      setIsDataLoaded(false);
+      
+      // Refresh store data from API
+      const refreshedStore = await RetailStoreApi.read(user.id);
+      console.log('Refreshed store data:', refreshedStore);
+      
+      if (refreshedStore) {
         setStoreInfo(refreshedStore);
-        setUser(refreshedStore.user);
-      } else {
-        // This might be an admin or driver
-        // For now, we'll handle this based on the user role
-        console.log('Refreshing non-store user data');
+        const firstContactPerson = refreshedStore.contactPersons?.[0];
+        setUserInfo({
+          storeName: refreshedStore.storeName || '',
+          storeId: refreshedStore.storeId || '',
+          storeEmail: refreshedStore.storeEmail || '',
+          // Address details from database
+          streetNumber: refreshedStore.address?.streetNumber || '',
+          streetName: refreshedStore.address?.streetName || '',
+          suburb: refreshedStore.address?.suburb || '',
+          city: refreshedStore.address?.city || '',
+          postalCode: refreshedStore.address?.postalCode || '',
+          province: refreshedStore.address?.province || '',
+          country: refreshedStore.address?.country || '',
+          // Contact person details from database
+          contactPersonId: firstContactPerson?.contactPersonId || '',
+          contactPersonFirstName: firstContactPerson?.firstName || '',
+          contactPersonLastName: firstContactPerson?.lastName || '',
+          contactPersonEmail: firstContactPerson?.emailAddress || '',
+          contactPersonPhone: firstContactPerson?.cellPhoneNumber || '',
+        });
+        setIsDataLoaded(true);
+        Alert.alert('Success', 'Profile data refreshed successfully');
       }
     } catch (error) {
       console.error('Error refreshing profile data:', error);

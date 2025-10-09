@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { RetailStoreApi, AdminApi } from '../services';
+import { JwtAuthService } from '../services';
 import Header from '../components/Header';
 
 const LoginPage = () => {
@@ -35,17 +35,18 @@ const LoginPage = () => {
     setError('');
 
     try {
-      // Store login only - admin login is now at /admin
-      const loginData = {
-        storeEmail: formData.username,
-        passwordHash: formData.password
-      };
-      const response = await RetailStoreApi.login(loginData);
+      // Use JWT authentication for store login
+      const result = await JwtAuthService.loginStore(formData.username, formData.password);
       
-      if (response) {
-        login(response);
-        // Redirect to home page for store users
-        navigate(from, { replace: true });
+      if (result && result.user) {
+        // Check if it's a retail store user
+        if (result.user.role === 'RETAIL_STORE') {
+          login(result.user);
+          // Redirect to home page for store users
+          navigate(from, { replace: true });
+        } else {
+          setError('This is for store login only. Admin login is at /admin');
+        }
       } else {
         setError('Login failed');
       }
@@ -129,6 +130,12 @@ const LoginPage = () => {
                 )}
               </button>
             </form>
+            
+            <p className="auth-footer">
+              <Link to="/forgot-password" className="forgot-password-link">
+                Forgot your password?
+              </Link>
+            </p>
             
             <p className="auth-footer">
               Don't have an account? <Link to="/register">Sign up</Link>

@@ -2170,6 +2170,10 @@ select.form-input:focus {
   border-left-color: #8B5CF6;
 }
 
+.stat-card:nth-child(5) {
+  border-left-color: #EF4444;
+}
+
 .stat-card h3 {
   font-size: 24px;
   font-weight: bold;
@@ -2181,6 +2185,13 @@ select.form-input:focus {
   color: #6B7280;
   margin: 4px 0 0 0;
   font-size: 14px;
+}
+
+.stat-card small {
+  color: #9CA3AF;
+  font-size: 12px;
+  margin-top: 4px;
+  display: block;
 }
 
 .admin-section {
@@ -2221,6 +2232,205 @@ select.form-input:focus {
   background: #F3F4F6;
   border-color: #D1D5DB;
   transform: translateY(-1px);
+}
+
+/* Orders by User Styles */
+.orders-by-user {
+  margin-top: 16px;
+}
+
+.user-orders-table {
+  background: #F9FAFB;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #E5E7EB;
+}
+
+.table-header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+  padding: 16px;
+  background: #F3F4F6;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid #E5E7EB;
+  transition: background-color 0.2s ease;
+}
+
+.table-row:hover {
+  background: #F9FAFB;
+}
+
+.table-row:last-child {
+  border-bottom: none;
+}
+
+.store-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: #1F2937;
+}
+
+.rank {
+  background: #3B82F6;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 24px;
+  text-align: center;
+}
+
+.order-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.count-badge {
+  background: #10B981;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.total-amount {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-weight: 600;
+  color: #059669;
+}
+
+.no-orders {
+  text-align: center;
+  padding: 48px 24px;
+  color: #9CA3AF;
+}
+
+.no-orders p {
+  margin-top: 16px;
+  font-size: 16px;
+}
+
+/* Admin Orders View Styles */
+.admin-orders-view {
+  padding: 24px 0;
+}
+
+.orders-header {
+  margin-bottom: 24px;
+}
+
+.orders-header h2 {
+  color: #1F2937;
+  margin-bottom: 8px;
+  font-size: 24px;
+}
+
+.orders-header p {
+  color: #6B7280;
+  margin: 0;
+}
+
+.orders-table-container {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.orders-table .table-header {
+  grid-template-columns: 1fr 2fr 1fr 1fr 1fr;
+}
+
+.orders-table .table-row {
+  grid-template-columns: 1fr 2fr 1fr 1fr 1fr;
+}
+
+.order-number {
+  font-weight: 600;
+  color: #3B82F6;
+}
+
+.status-badge {
+  background: #10B981;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Forgot Password Styles */
+.forgot-password-link {
+  color: #3B82F6;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.forgot-password-link:hover {
+  color: #2563EB;
+  text-decoration: underline;
+}
+
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  left: 12px;
+  color: #6B7280;
+  z-index: 1;
+}
+
+.input-with-icon .form-input {
+  padding-left: 44px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: #3B82F6;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.2s ease;
+}
+
+.link-button:hover {
+  color: #2563EB;
+  text-decoration: underline;
+}
+
+.step-info {
+  color: #6B7280;
+  font-size: 14px;
+  margin-top: 8px;
+  margin-bottom: 0;
 }
 
 /* Additional Profile Page Styles */

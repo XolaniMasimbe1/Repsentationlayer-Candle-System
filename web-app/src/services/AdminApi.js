@@ -1,14 +1,16 @@
+/**
+ * Admin API Service for Candle System
+ * Handles all admin-related API operations with JWT authentication
+ */
 import API_CONFIG from './config';
+import JwtAuthService from './JwtAuthService';
 
 class AdminApi {
   // Create a new admin
   async create(adminData) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/create`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/create`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(adminData),
       });
       
@@ -26,7 +28,7 @@ class AdminApi {
   // Read admin by ID
   async read(adminId) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/read/${adminId}`);
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/read/${adminId}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -40,11 +42,8 @@ class AdminApi {
   // Update admin
   async update(adminData) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/update`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/update`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(adminData),
       });
       
@@ -59,28 +58,10 @@ class AdminApi {
     }
   }
 
-  // Delete admin
-  async delete(adminId) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/delete/${adminId}`, {
-        method: 'DELETE',
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      return await response.text();
-    } catch (error) {
-      console.error('Admin API Error - delete:', error);
-      throw new Error('Failed to delete admin');
-    }
-  }
-
   // Get all admins
   async getAll() {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/all`);
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/all`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -88,34 +69,6 @@ class AdminApi {
     } catch (error) {
       console.error('Admin API Error - getAll:', error);
       throw new Error('Failed to fetch admins');
-    }
-  }
-
-  // Find admin by username
-  async findByUsername(username) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/find/username/${username}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('Admin API Error - findByUsername:', error);
-      throw new Error('Failed to find admin by username');
-    }
-  }
-
-  // Find admin by email
-  async findByEmail(email) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/find/email/${email}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('Admin API Error - findByEmail:', error);
-      throw new Error('Failed to find admin by email');
     }
   }
 
@@ -145,7 +98,10 @@ class AdminApi {
   // Login admin
   async login(loginData) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/login`, {
+      console.log('Attempting admin login at:', `${API_CONFIG.BASE_URL}/auth/admin/login`);
+      console.log('Login data:', loginData);
+      
+      const response = await fetch(`${API_CONFIG.BASE_URL}/auth/admin/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -153,91 +109,128 @@ class AdminApi {
         body: JSON.stringify(loginData),
       });
       
+      console.log('Login response status:', response.status);
+      
       if (!response.ok) {
-        // Try to get error message from response
-        let errorMessage = `HTTP error! status: ${response.status}`;
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-        } catch (parseError) {
-          // If response is not JSON, try to get text
-          try {
-            const errorText = await response.text();
-            errorMessage = errorText || errorMessage;
-          } catch (textError) {
-            // Use default error message
-          }
+        const errorData = await response.json();
+        console.error('Login error response:', errorData);
+        const errorMessage = errorData.error || 'Admin login failed';
+        
+        // Handle specific error messages
+        if (errorMessage.includes('Account is blocked')) {
+          throw new Error('Your account is blocked because the admin blocked it. Please contact administrator.');
+        } else if (errorMessage.includes('Invalid password')) {
+          throw new Error('Incorrect password. Please check your password and try again.');
+        } else if (errorMessage.includes('Admin not found')) {
+          throw new Error('Admin not found. Please check your email address.');
+        } else {
+          throw new Error(errorMessage);
         }
-        throw new Error(errorMessage);
       }
       
-      return await response.json();
+      const result = await response.json();
+      console.log('Admin login successful');
+      console.log('JWT Token received:', result.token);
+      
+      // Store authentication data
+      JwtAuthService.storeAuthData(result.token, result.user);
+      
+      return result;
     } catch (error) {
       console.error('Admin API Error - login:', error);
-      throw new Error('Failed to login admin: ' + error.message);
+      throw new Error(error.message || 'Admin login failed');
     }
   }
 
-  // Update admin password
-  async updatePassword(adminData) {
+  // Get admin dashboard data
+  async getDashboardData() {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/update-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(adminData),
-      });
-      
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/dashboard`);
       if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(errorData || `HTTP error! status: ${response.status}`);
-      }
-      
-      return await response.text();
-    } catch (error) {
-      console.error('Admin API Error - updatePassword:', error);
-      throw new Error('Failed to update admin password');
-    }
-  }
-
-  // Block admin account
-  async blockAdmin(adminId) {
-    try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/block/${adminId}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || `HTTP error! status: ${response.status}`);
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
       return await response.json();
     } catch (error) {
-      console.error('Admin API Error - blockAdmin:', error);
-      throw new Error('Failed to block admin: ' + error.message);
+      console.error('Admin API Error - getDashboardData:', error);
+      throw new Error('Failed to fetch dashboard data');
     }
   }
 
-  // Unblock admin account
-  async unblockAdmin(adminId) {
+  // Get all retail stores (admin only)
+  async getAllRetailStores() {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/unblock/${adminId}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/stores`);
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || `HTTP error! status: ${response.status}`);
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
       return await response.json();
     } catch (error) {
-      console.error('Admin API Error - unblockAdmin:', error);
-      throw new Error('Failed to unblock admin: ' + error.message);
+      console.error('Admin API Error - getAllRetailStores:', error);
+      throw new Error('Failed to fetch retail stores');
+    }
+  }
+
+  // Block retail store
+  async blockRetailStore(storeId) {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/stores/${storeId}/block`, {
+        method: 'POST',
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - blockRetailStore:', error);
+      throw new Error('Failed to block retail store');
+    }
+  }
+
+  // Unblock retail store
+  async unblockRetailStore(storeId) {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/stores/${storeId}/unblock`, {
+        method: 'POST',
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - unblockRetailStore:', error);
+      throw new Error('Failed to unblock retail store');
+    }
+  }
+
+  // Get all orders (admin view)
+  async getAllOrders() {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/orders`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - getAllOrders:', error);
+      throw new Error('Failed to fetch orders');
+    }
+  }
+
+  // Get system statistics
+  async getSystemStats() {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/stats`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - getSystemStats:', error);
+      throw new Error('Failed to fetch system statistics');
     }
   }
 }

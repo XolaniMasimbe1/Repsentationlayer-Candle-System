@@ -293,18 +293,24 @@ class RetailStoreApi {
     }
   }
 
-  // Login retail store
+  // Login retail store (JWT version)
   async login(loginData) {
     try {
-      console.log('Attempting login at:', `${API_CONFIG.BASE_URL}/store/login`);
+      console.log('Attempting JWT login at:', `${API_CONFIG.BASE_URL}/auth/login`);
       console.log('Login data:', loginData);
       
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/login`, {
+      // Convert to JWT format
+      const jwtLoginData = {
+        email: loginData.storeEmail || loginData.email,
+        password: loginData.passwordHash || loginData.password
+      };
+      
+      const response = await fetch(`${API_CONFIG.BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(loginData),
+        body: JSON.stringify(jwtLoginData),
       });
       
       console.log('Login response status:', response.status);

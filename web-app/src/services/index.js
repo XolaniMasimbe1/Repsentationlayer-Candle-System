@@ -11,6 +11,7 @@ export { default as OrderItemApi } from './OrderItemApi';
 export { default as ContactPersonApi } from './ContactPersonApi';
 export { default as AddressApi } from './AddressApi';
 export { default as AuthService } from './AuthService';
+export { default as JwtAuthService } from './JwtAuthService';
 export { default as ForgotPasswordService } from './ForgotPasswordService';
 
 // Export the centralized configuration

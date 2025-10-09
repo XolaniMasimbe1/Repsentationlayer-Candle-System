@@ -27,15 +27,23 @@ class ForgotPasswordService {
         ? `/forgot-password/admin/verifyMail/${encodeURIComponent(email)}`
         : `/forgot-password/verifyMail/${encodeURIComponent(email)}`;
 
-      const response = await fetch(`${this.baseURL}${endpoint}`, {
+      const fullUrl = `${this.baseURL}${endpoint}`;
+      console.log('ForgotPasswordService - Sending OTP request to:', fullUrl);
+      console.log('ForgotPasswordService - Email:', email, 'UserType:', userType);
+
+      const response = await fetch(fullUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
       });
 
+      console.log('ForgotPasswordService - Response status:', response.status);
+      console.log('ForgotPasswordService - Response headers:', response.headers);
+
       if (response.ok) {
         const result = await response.text();
+        console.log('ForgotPasswordService - Success response:', result);
         return {
           success: true,
           message: result,
@@ -43,6 +51,7 @@ class ForgotPasswordService {
         };
       } else {
         const errorText = await response.text();
+        console.log('ForgotPasswordService - Error response:', errorText);
         throw new Error(errorText || `Failed to send OTP. Status: ${response.status}`);
       }
     } catch (error) {

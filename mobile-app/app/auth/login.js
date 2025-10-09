@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, User } from 'lucide-react-native';
 import { RetailStoreApi, AdminApi, DriverApi } from '../../../services';
+import AuthService from '../../services/AuthService';
 import { useCart } from '../../context/CartContext';
 import { router } from 'expo-router';
 
@@ -45,20 +46,18 @@ export default function LoginPage() {
     try {
       let result;
       
-      // Login based on user type
+      // Use JWT authentication for all user types
       if (userType === 'store') {
-        result = await RetailStoreApi.login({
-          storeEmail: formData.email,
-          passwordHash: formData.password
-        });
+        // Use JWT AuthService for store login
+        result = await AuthService.login(formData.email, formData.password);
       } else if (userType === 'admin') {
-        result = await AdminApi.login({
-          username: formData.email, // Admin uses username as email
-          passwordHash: formData.password
-        });
+        // For admin, we need to use the admin-specific endpoint
+        // For now, use the universal login which will try both admin and store
+        result = await AuthService.login(formData.email, formData.password);
       } else if (userType === 'driver') {
+        // For driver, use the old API for now
         result = await DriverApi.login({
-          username: formData.email, // Driver uses username as email
+          username: formData.email,
           passwordHash: formData.password
         });
       }
@@ -68,12 +67,12 @@ export default function LoginPage() {
         
         // Set user data based on type
         if (userType === 'store') {
-          setUser(result);
-          setStoreInfo(result);
+          setUser(result.user);
+          setStoreInfo(result.user);
           // Navigate to home page with products for store users
           router.replace('/');
         } else if (userType === 'admin') {
-          setUser(result);
+          setUser(result.user);
           // Navigate to admin dashboard for admin users
           router.replace('/admin-dashboard');
         } else if (userType === 'driver') {
@@ -86,18 +85,42 @@ export default function LoginPage() {
       }
     } catch (error) {
       console.error('Login error:', error);
+      console.error('Error message:', error.message);
       
-      // Handle specific error cases
-      if (error.message.includes('Account is blocked')) {
-        Alert.alert('Account Blocked', 'Your account has been blocked. Please contact the administrator for assistance.');
-      } else if (error.message.includes('Invalid credentials')) {
-        Alert.alert('Invalid Credentials', 'Invalid email or password. Please check your credentials and try again.');
-      } else if (error.message.includes('Store not found') || error.message.includes('not found')) {
-        Alert.alert('Account Not Found', 'No account found with this email address. Please check your email or create a new account.');
+      // Handle specific error cases with user-friendly messages
+      if (error.message.includes('Your account has been blocked') || 
+          error.message.includes('Account is blocked') || 
+          error.message.includes('blocked') || 
+          error.message.includes('admin blocked')) {
+        Alert.alert(
+          '🚫 Account Blocked', 
+          'Your account is blocked because the admin blocked it. Please contact the administrator for assistance.',
+          [{ text: 'OK', style: 'default' }]
+        );
+      } else if (error.message.includes('Invalid password')) {
+        Alert.alert(
+          '🔒 Wrong Password', 
+          'Incorrect password. Please check your password and try again.',
+          [{ text: 'Try Again', style: 'default' }]
+        );
+      } else if (error.message.includes('Store not found') || error.message.includes('Admin not found')) {
+        Alert.alert(
+          '📧 Wrong Email', 
+          'No account found with this email address. Please check your email address.',
+          [{ text: 'OK', style: 'default' }]
+        );
       } else if (error.message.includes('Invalid login data')) {
-        Alert.alert('Invalid Data', 'Please check all fields and try again.');
+        Alert.alert(
+          '⚠️ Invalid Data', 
+          'Please check all fields and try again.',
+          [{ text: 'OK', style: 'default' }]
+        );
       } else {
-        Alert.alert('Login Failed', 'Unable to sign in. Please check your internet connection and try again.');
+        Alert.alert(
+          '❌ Login Failed', 
+          'Unable to sign in. Please check your internet connection and try again.',
+          [{ text: 'OK', style: 'default' }]
+        );
       }
     } finally {
       setLoading(false);

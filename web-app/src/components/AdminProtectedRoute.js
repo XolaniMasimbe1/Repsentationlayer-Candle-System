@@ -16,13 +16,13 @@ const AdminProtectedRoute = ({ children }) => {
     );
   }
 
-  // If not authenticated, redirect to login
+  // If not authenticated, redirect to admin login
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/admin" state={{ from: location }} replace />;
   }
 
-  // If user is not an admin (no adminId), redirect to home
-  if (!user.adminId) {
+  // If user is not an admin (check role), redirect to home
+  if (user.role !== 'ADMIN') {
     return <Navigate to="/" replace />;
   }
 
