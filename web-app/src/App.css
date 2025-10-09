@@ -1,6 +1,6 @@
 .App {
   min-height: 100vh;
-  background-color: #ffffff;
+  background-color: #f0e0cc;
 }
 
 /* Header Styles */
@@ -67,12 +67,12 @@
 }
 
 .nav-link:hover {
-  color: #F59E0B;
+  color: #eea342;
   background-color: #FEF3C7;
 }
 
 .nav-link.active {
-  color: #F59E0B;
+  color: #eec67b;
   background-color: #FEF3C7;
 }
 
@@ -126,7 +126,7 @@
   color: white;
 }
 
-/* Product Grid Styles */
+/* Product Grid Styles s */
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -515,7 +515,7 @@
 /* Registration Form Styles */
 .registration-container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #e9dac7 0%, #f0e0cc 100%);
   padding: 40px 20px;
   display: flex;
   align-items: center;
@@ -542,7 +542,7 @@
   font-size: 32px;
   font-weight: 700;
   margin: 0 0 10px 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #2c2b2a 0%, #ec9512 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -562,7 +562,7 @@
 
 /* Form Section Styles */
 .form-section {
-  background: #F9FAFB;
+  background: #f0e8d9;
   border-radius: 16px;
   padding: 24px;
   border: 1px solid #E5E7EB;
@@ -648,7 +648,7 @@
 }
 
 .submit-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #e9dac7 0%, #1245ec 100%);
   color: white;
   border: none;
   padding: 16px 32px;
@@ -1329,7 +1329,7 @@
   display: flex;
   gap: 8px;
   margin-bottom: 32px;
-  border-bottom: 1px solid #E5E7EB;
+  border-bottom: 1px solid #f3d09b;
 }
 
 .tab-btn {
