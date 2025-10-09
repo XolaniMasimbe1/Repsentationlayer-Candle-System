@@ -30,6 +30,11 @@ import InvoiceApi from './InvoiceApi';
 import DeliveryApi from './DeliveryApi';
 
 class OrderApi {
+  // Build product image URL
+  getProductImageUrl(productNumber) {
+    return `${API_CONFIG.BASE_URL}/product/image/${productNumber}`;
+  }
+
   // Create a new order
   async create(orderData) {
     try {
@@ -126,6 +131,14 @@ class OrderApi {
         invoiceAmount: order.invoice?.totalAmount || 0,
         paymentStatus: order.payment ? 'Paid' : 'Pending',
         hasDelivery: !!order.delivery,
+        // Add product images to order items
+        orderItems: order.orderItems?.map(item => ({
+          ...item,
+          product: item.product ? {
+            ...item.product,
+            image: this.getProductImageUrl(item.product.productNumber)
+          } : item.product
+        })) || [],
         hasInvoice: !!order.invoice,
         hasPayment: !!order.payment,
       }));

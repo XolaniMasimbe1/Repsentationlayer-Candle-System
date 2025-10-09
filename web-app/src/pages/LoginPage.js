@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { RetailStoreApi, AdminApi } from '../services';
+import { JwtAuthService } from '../services';
 import Header from '../components/Header';
 
 const LoginPage = () => {
@@ -9,9 +10,10 @@ const LoginPage = () => {
     username: '',
     password: ''
   });
-  const [userType, setUserType] = useState('store'); // 'store' or 'admin'
+  // Removed userType - only store login now, admin login is at /admin
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -33,31 +35,17 @@ const LoginPage = () => {
     setError('');
 
     try {
-      let response;
+      // Use JWT authentication for store login
+      const result = await JwtAuthService.loginStore(formData.username, formData.password);
       
-      if (userType === 'admin') {
-        // Admin login
-        const loginData = {
-          username: formData.username,
-          passwordHash: formData.password
-        };
-        response = await AdminApi.login(loginData);
-      } else {
-        // Store login
-        const loginData = {
-          storeEmail: formData.username,
-          passwordHash: formData.password
-        };
-        response = await RetailStoreApi.login(loginData);
-      }
-      
-      if (response) {
-        login(response);
-        // Redirect based on user type
-        if (userType === 'admin') {
-          navigate('/admin', { replace: true });
-        } else {
+      if (result && result.user) {
+        // Check if it's a retail store user
+        if (result.user.role === 'RETAIL_STORE') {
+          login(result.user);
+          // Redirect to home page for store users
           navigate(from, { replace: true });
+        } else {
+          setError('This is for store login only. Admin login is at /admin');
         }
       } else {
         setError('Login failed');
@@ -87,56 +75,43 @@ const LoginPage = () => {
             )}
             
             <form onSubmit={handleSubmit} className="auth-form">
-              <div className="form-group">
-                <label>Login As</label>
-                <div className="user-type-selector">
-                  <button
-                    type="button"
-                    className={`user-type-btn ${userType === 'store' ? 'active' : ''}`}
-                    onClick={() => setUserType('store')}
-                  >
-                
-  Store Owner
-</button>
-<button
-  type="button"
-  className={`user-type-btn ${userType === 'admin' ? 'active' : ''}`}
-  onClick={() => setUserType('admin')}
->
-
-
-                    Admin
-                  </button> 
-                </div>
-              </div> 
+              {/* Removed admin option - admin login is now hidden at /admin */}
               
               <div className="form-group">
-                <label htmlFor="username">
-                  {userType === 'admin' ? 'Username' : 'Store Email'}
-                </label>
+                <label htmlFor="username">Store Email</label>
                 <input
-                  type={userType === 'admin' ? 'text' : 'email'}
+                  type="email"
                   id="username"
                   name="username"
                   value={formData.username}
                   onChange={handleChange}
                   required
                   className="form-input"
-                  placeholder={userType === 'admin' ? 'Enter your username' : 'Enter your store email'}
+                  placeholder="Enter your store email"
                 />
               </div>
               
               <div className="form-group">
                 <label htmlFor="password">Password</label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  required
-                  className="form-input"
-                />
+                <div className="password-input-container">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                    className="form-input"
+                    placeholder="Enter your password"
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
               
               
@@ -155,6 +130,12 @@ const LoginPage = () => {
                 )}
               </button>
             </form>
+            
+            <p className="auth-footer">
+              <Link to="/forgot-password" className="forgot-password-link">
+                Forgot your password?
+              </Link>
+            </p>
             
             <p className="auth-footer">
               Don't have an account? <Link to="/register">Sign up</Link>

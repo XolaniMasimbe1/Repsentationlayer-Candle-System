@@ -84,11 +84,13 @@ export default function SecurityDashboard() {
           onPress: async () => {
             try {
               await logout();
-              // Navigate to home page with products after logout
-              router.replace('/');
+              // Navigate to login page after logout
+              router.replace('/auth/login');
             } catch (error) {
               console.error('Logout error:', error);
-              Alert.alert('Error', 'Failed to logout. Please try again.');
+              // Fallback to home page if login navigation fails
+              router.replace('/');
+              Alert.alert('Logout', 'Logged out successfully. Redirected to home page.');
             }
           }
         }

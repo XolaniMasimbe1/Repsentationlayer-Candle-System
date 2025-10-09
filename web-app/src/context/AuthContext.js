@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { JwtAuthService } from '../services';
 
 const AuthContext = createContext();
 
@@ -15,27 +16,37 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check for stored user data on app load
-    const storedUser = localStorage.getItem('candle_user');
-    if (storedUser) {
+    // Check for JWT authentication on app load
+    const checkAuth = () => {
       try {
-        setUser(JSON.parse(storedUser));
+        if (JwtAuthService.isAuthenticated()) {
+          const userData = JwtAuthService.getUser();
+          if (userData) {
+            setUser(userData);
+          }
+        }
       } catch (error) {
-        console.error('Error parsing stored user data:', error);
-        localStorage.removeItem('candle_user');
+        console.error('Error checking authentication:', error);
+        JwtAuthService.logout();
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    };
+    
+    checkAuth();
   }, []);
 
-  const login = (userData) => {
-    setUser(userData);
-    localStorage.setItem('candle_user', JSON.stringify(userData));
+  const login = (userData, userType = 'user') => {
+    const userWithType = {
+      ...userData,
+      userType: userType
+    };
+    setUser(userWithType);
+    // JWT data is already stored by JwtAuthService
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('candle_user');
+    JwtAuthService.logout();
   };
 
   const value = {

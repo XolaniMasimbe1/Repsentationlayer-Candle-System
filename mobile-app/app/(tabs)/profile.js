@@ -38,7 +38,7 @@ import {
   StatusBar,
   Alert,
 } from 'react-native';
-import { User, Store, Settings, CreditCard, Phone, Mail, LogOut, Edit, Save, Package, RefreshCw } from 'lucide-react-native';
+import { User, Store, Phone, Mail, LogOut, Edit, Save, RefreshCw } from 'lucide-react-native';
 import { useCart } from '../../context/CartContext';
 import { RetailStoreApi, AdminApi } from '../../../services';
 import { router } from 'expo-router';
@@ -47,43 +47,135 @@ export default function ProfileScreen() {
   const { user, store, setUser, setStoreInfo, logout } = useCart();
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [userInfo, setUserInfo] = useState({
-    username: '',
-    email: '',
-    phone: '',
     storeName: '',
-    storeNumber: '',
+    storeId: '',
+    storeEmail: '',
+    // Address details
+    streetNumber: '',
+    streetName: '',
+    suburb: '',
+    city: '',
+    postalCode: '',
+    province: '',
+    country: '',
+    // Contact person details
+    contactPersonId: '',
+    contactPersonFirstName: '',
+    contactPersonLastName: '',
+    contactPersonEmail: '',
+    contactPersonPhone: '',
   });
 
-  // Load user and store data when component mounts or when user/store changes
+  // Load user and store data when component mounts (only once)
   useEffect(() => {
-    if (user || store) {
-      setUserInfo({
-        username: user?.username || store?.storeNumber || '',
-        email: user?.email || store?.contactDetails?.email || store?.email || '',
-        phone: user?.phoneNumber || store?.contactDetails?.phoneNumber || store?.phoneNumber || '',
-        storeName: store?.storeName || '',
-        storeNumber: store?.storeNumber || '',
-      });
-    }
-  }, [user, store]);
+    const loadProfileData = async () => {
+      if (isDataLoaded) return; // Prevent multiple loads
+      
+      if (user && user.id) {
+        try {
+          console.log('Loading profile data for user:', user);
+          // Load store data from API
+          const storeData = await RetailStoreApi.read(user.id);
+          console.log('Loaded store data:', storeData);
+          
+          if (storeData) {
+            setStoreInfo(storeData);
+            const firstContactPerson = storeData.contactPersons?.[0];
+            setUserInfo({
+              storeName: storeData.storeName || '',
+              storeId: storeData.storeId || '',
+              storeEmail: storeData.storeEmail || '',
+              // Address details from database
+              streetNumber: storeData.address?.streetNumber || '',
+              streetName: storeData.address?.streetName || '',
+              suburb: storeData.address?.suburb || '',
+              city: storeData.address?.city || '',
+              postalCode: storeData.address?.postalCode || '',
+              province: storeData.address?.province || '',
+              country: storeData.address?.country || '',
+              // Contact person details from database
+              contactPersonId: firstContactPerson?.contactPersonId || '',
+              contactPersonFirstName: firstContactPerson?.firstName || '',
+              contactPersonLastName: firstContactPerson?.lastName || '',
+              contactPersonEmail: firstContactPerson?.emailAddress || '',
+              contactPersonPhone: firstContactPerson?.cellPhoneNumber || '',
+            });
+            setIsDataLoaded(true);
+          }
+        } catch (error) {
+          console.error('Error loading profile data:', error);
+          Alert.alert('Error', 'Failed to load profile data');
+        }
+      } else if (store && !isDataLoaded) {
+        // Fallback to existing store data (only if not already loaded)
+        const firstContactPerson = store.contactPersons?.[0];
+        setUserInfo({
+          storeName: store.storeName || '',
+          storeId: store.storeId || '',
+          storeEmail: store.storeEmail || '',
+          // Address details from database
+          streetNumber: store.address?.streetNumber || '',
+          streetName: store.address?.streetName || '',
+          suburb: store.address?.suburb || '',
+          city: store.address?.city || '',
+          postalCode: store.address?.postalCode || '',
+          province: store.address?.province || '',
+          country: store.address?.country || '',
+          // Contact person details from database
+          contactPersonId: firstContactPerson?.contactPersonId || '',
+          contactPersonFirstName: firstContactPerson?.firstName || '',
+          contactPersonLastName: firstContactPerson?.lastName || '',
+          contactPersonEmail: firstContactPerson?.emailAddress || '',
+          contactPersonPhone: firstContactPerson?.cellPhoneNumber || '',
+        });
+        setIsDataLoaded(true);
+      }
+    };
+
+    loadProfileData();
+  }, [user, isDataLoaded]); // Removed 'store' from dependencies to prevent re-triggering
 
   // Function to refresh user and store data
   const refreshProfileData = async () => {
-    if (!user?.username) return;
+    if (!user?.id) return;
     
     try {
       setIsLoading(true);
-      // Refresh user data based on user type
-      if (store) {
-        // This is a store owner
-        const refreshedStore = await RetailStoreApi.readByStoreNumber(store.storeNumber);
+      console.log('Refreshing profile data for user ID:', user.id);
+      
+      // Reset data loaded flag to allow fresh load
+      setIsDataLoaded(false);
+      
+      // Refresh store data from API
+      const refreshedStore = await RetailStoreApi.read(user.id);
+      console.log('Refreshed store data:', refreshedStore);
+      
+      if (refreshedStore) {
         setStoreInfo(refreshedStore);
-        setUser(refreshedStore.user);
-      } else {
-        // This might be an admin or driver
-        // For now, we'll handle this based on the user role
-        console.log('Refreshing non-store user data');
+        const firstContactPerson = refreshedStore.contactPersons?.[0];
+        setUserInfo({
+          storeName: refreshedStore.storeName || '',
+          storeId: refreshedStore.storeId || '',
+          storeEmail: refreshedStore.storeEmail || '',
+          // Address details from database
+          streetNumber: refreshedStore.address?.streetNumber || '',
+          streetName: refreshedStore.address?.streetName || '',
+          suburb: refreshedStore.address?.suburb || '',
+          city: refreshedStore.address?.city || '',
+          postalCode: refreshedStore.address?.postalCode || '',
+          province: refreshedStore.address?.province || '',
+          country: refreshedStore.address?.country || '',
+          // Contact person details from database
+          contactPersonId: firstContactPerson?.contactPersonId || '',
+          contactPersonFirstName: firstContactPerson?.firstName || '',
+          contactPersonLastName: firstContactPerson?.lastName || '',
+          contactPersonEmail: firstContactPerson?.emailAddress || '',
+          contactPersonPhone: firstContactPerson?.cellPhoneNumber || '',
+        });
+        setIsDataLoaded(true);
+        Alert.alert('Success', 'Profile data refreshed successfully');
       }
     } catch (error) {
       console.error('Error refreshing profile data:', error);
@@ -94,53 +186,97 @@ export default function ProfileScreen() {
   };
 
   const handleSave = async () => {
-    if (!user) {
-      Alert.alert('Error', 'User information not available');
+    if (!store) {
+      Alert.alert('Error', 'Store information not available');
       return;
     }
 
     setIsLoading(true);
     try {
-      let updatedData = null;
-
-      if (store) {
-        // Update store information
-        const storeUpdateData = {
-          ...store,
-          storeName: userInfo.storeName,
-          user: {
-            ...store.user,
-            contactDetails: {
-              ...store.user.contactDetails,
-              email: userInfo.email,
-              phoneNumber: userInfo.phone
-            }
-          }
-        };
+      console.log('Updating store profile with data:', userInfo);
+      
+      // Prepare only the fields that have changed for partial update
+      const partialUpdateData = {};
+      
+      // Check if basic store info has changed
+      if (userInfo.storeName !== store.storeName) {
+        partialUpdateData.storeName = userInfo.storeName;
+      }
+      if (userInfo.storeEmail !== store.storeEmail) {
+        partialUpdateData.storeEmail = userInfo.storeEmail;
+      }
+      
+      // Check if address has changed
+      const addressChanged = 
+        userInfo.streetNumber !== store.address?.streetNumber ||
+        userInfo.streetName !== store.address?.streetName ||
+        userInfo.suburb !== store.address?.suburb ||
+        userInfo.city !== store.address?.city ||
+        userInfo.postalCode !== store.address?.postalCode ||
+        userInfo.province !== store.address?.province ||
+        userInfo.country !== store.address?.country;
         
-        try {
-          updatedData = await RetailStoreApi.update(storeUpdateData);
-          console.log('Store updated successfully:', updatedData);
-          setStoreInfo(updatedData);
-          setUser(updatedData.user);
-        } catch (storeError) {
-          console.error('Failed to update store:', storeError);
-          throw storeError;
-        }
-      } else {
-        // This might be an admin or driver - handle accordingly
-        console.log('Updating non-store user profile');
-        // For now, we'll just show a message
-        Alert.alert('Info', 'Profile update for admin/driver users not yet implemented');
+      if (addressChanged) {
+        partialUpdateData.address = {
+          streetNumber: userInfo.streetNumber,
+          streetName: userInfo.streetName,
+          suburb: userInfo.suburb,
+          city: userInfo.city,
+          postalCode: userInfo.postalCode,
+          province: userInfo.province,
+          country: userInfo.country,
+        };
+      }
+      
+      // Check if contact person has changed
+      const contactChanged = 
+        userInfo.contactPersonFirstName !== store.contactPersons?.[0]?.firstName ||
+        userInfo.contactPersonLastName !== store.contactPersons?.[0]?.lastName ||
+        userInfo.contactPersonEmail !== store.contactPersons?.[0]?.emailAddress ||
+        userInfo.contactPersonPhone !== store.contactPersons?.[0]?.cellPhoneNumber;
+        
+      if (contactChanged) {
+        partialUpdateData.contactPersons = store.contactPersons?.map((contact, index) => 
+          index === 0 ? {
+            contactPersonId: contact.contactPersonId,
+            firstName: userInfo.contactPersonFirstName,
+            lastName: userInfo.contactPersonLastName,
+            emailAddress: userInfo.contactPersonEmail,
+            cellPhoneNumber: userInfo.contactPersonPhone
+          } : {
+            contactPersonId: contact.contactPersonId,
+            firstName: contact.firstName,
+            lastName: contact.lastName,
+            emailAddress: contact.emailAddress,
+            cellPhoneNumber: contact.cellPhoneNumber
+          }
+        ) || [];
+      }
+      
+      // If no changes detected, show message and return
+      if (Object.keys(partialUpdateData).length === 0) {
+        Alert.alert('Info', 'No changes detected to update.');
         setIsEditing(false);
         return;
       }
-
+      
+      console.log('Sending partial update request to backend:', partialUpdateData);
+      
+      // Show loading message
+      Alert.alert('Updating...', 'Please wait while we update your profile.', [], { cancelable: false });
+      
+      // Call the new partial update API endpoint
+      const updatedData = await RetailStoreApi.partialUpdate(store.storeId, partialUpdateData);
+      console.log('Store updated successfully via partial update API:', updatedData);
+      
+      // Update the context with the new data
+      setStoreInfo(updatedData);
+      
       setIsEditing(false);
-      Alert.alert('Success', 'Profile updated successfully');
+      Alert.alert('Success', 'Profile updated successfully!');
     } catch (error) {
       console.error('Error updating profile:', error);
-      Alert.alert('Error', 'Failed to update profile. Please try again.');
+      Alert.alert('Error', `Failed to update profile: ${error.message}`);
     } finally {
       setIsLoading(false);
     }
@@ -161,20 +297,20 @@ export default function ProfileScreen() {
               // Clear all state first
               logout();
               
-              // Navigate to home page with products after logout
-              console.log('Navigating to home page...');
-              router.replace('/');
+              // Navigate to login page after logout
+              console.log('Navigating to login page...');
+              router.replace('/auth/login');
               
-              // Additional navigation to ensure we're at the home page
+              // Additional navigation to ensure we're at the login page
               setTimeout(() => {
-                console.log('Forcing navigation to home page...');
-                router.replace('/');
+                console.log('Forcing navigation to login page...');
+                router.replace('/auth/login');
               }, 200);
               
               console.log('User logged out successfully');
             } catch (error) {
               console.error('Error during logout:', error);
-              // Fallback: try to navigate to home page
+              // Fallback: try to navigate to home page if login fails
               router.replace('/');
             }
           }
@@ -183,21 +319,6 @@ export default function ProfileScreen() {
     );
   };
 
-  const handleManageProducts = () => {
-    // Navigate to product management screen
-    // You can implement navigation here
-    Alert.alert('Product Management', 'Navigate to product management screen');
-  };
-
-  const handleSalesAnalytics = () => {
-    // Navigate to sales analytics screen
-    Alert.alert('Sales Analytics', 'Navigate to sales analytics screen');
-  };
-
-  const handleStoreSettings = () => {
-    // Navigate to store settings screen
-    Alert.alert('Store Settings', 'Navigate to store settings screen');
-  };
 
   // Show loading state if user/store data is not loaded
   if (!user && !store) {
@@ -249,7 +370,7 @@ export default function ProfileScreen() {
           <View style={styles.avatar}>
             <User size={32} color="#FFFFFF" />
           </View>
-          <Text style={styles.username}>{userInfo.username}</Text>
+          <Text style={styles.username}>{userInfo.storeName || 'Store Owner'}</Text>
           <View style={styles.userTypeContainer}>
             <Text style={[styles.userType, styles.storeUserType]}>
               Store Owner
@@ -272,13 +393,127 @@ export default function ProfileScreen() {
             />
           </View>
 
+
           <View style={styles.inputContainer}>
-            <Text style={styles.storeNumberLabel}>Store #</Text>
+            <Mail size={20} color="#6B7280" />
             <TextInput
-              style={[styles.input, styles.storeNumberInput]}
-              value={userInfo.storeNumber}
-              editable={false}
-              placeholder="Store Number"
+              style={styles.input}
+              value={userInfo.storeEmail}
+              onChangeText={(text) => setUserInfo({...userInfo, storeEmail: text})}
+              editable={isEditing}
+              placeholder="Store Email"
+              keyboardType="email-address"
+            />
+          </View>
+        </View>
+
+        {/* Address Information */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Store Address</Text>
+          
+          <View style={styles.inputContainer}>
+            <Text style={styles.addressLabel}>Street Number</Text>
+            <TextInput
+              style={[styles.input, styles.addressInput]}
+              value={userInfo.streetNumber}
+              onChangeText={(text) => setUserInfo({...userInfo, streetNumber: text})}
+              editable={isEditing}
+              placeholder="Street Number"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.addressLabel}>Street Name</Text>
+            <TextInput
+              style={[styles.input, styles.addressInput]}
+              value={userInfo.streetName}
+              onChangeText={(text) => setUserInfo({...userInfo, streetName: text})}
+              editable={isEditing}
+              placeholder="Street Name"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.addressLabel}>Suburb</Text>
+            <TextInput
+              style={[styles.input, styles.addressInput]}
+              value={userInfo.suburb}
+              onChangeText={(text) => setUserInfo({...userInfo, suburb: text})}
+              editable={isEditing}
+              placeholder="Suburb"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.addressLabel}>City</Text>
+            <TextInput
+              style={[styles.input, styles.addressInput]}
+              value={userInfo.city}
+              onChangeText={(text) => setUserInfo({...userInfo, city: text})}
+              editable={isEditing}
+              placeholder="City"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.addressLabel}>Postal Code</Text>
+            <TextInput
+              style={[styles.input, styles.addressInput]}
+              value={userInfo.postalCode}
+              onChangeText={(text) => setUserInfo({...userInfo, postalCode: text})}
+              editable={isEditing}
+              placeholder="Postal Code"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.addressLabel}>Province</Text>
+            <TextInput
+              style={[styles.input, styles.addressInput]}
+              value={userInfo.province}
+              onChangeText={(text) => setUserInfo({...userInfo, province: text})}
+              editable={isEditing}
+              placeholder="Province"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.addressLabel}>Country</Text>
+            <TextInput
+              style={[styles.input, styles.addressInput]}
+              value={userInfo.country}
+              onChangeText={(text) => setUserInfo({...userInfo, country: text})}
+              editable={isEditing}
+              placeholder="Country"
+            />
+          </View>
+        </View>
+
+        {/* Contact Person Information */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Contact Person Details</Text>
+          
+
+          <View style={styles.inputContainer}>
+            <User size={20} color="#6B7280" />
+            <TextInput
+              style={styles.input}
+              value={userInfo.contactPersonFirstName}
+              onChangeText={(text) => setUserInfo({...userInfo, contactPersonFirstName: text})}
+              editable={isEditing}
+              placeholder="First Name"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <User size={20} color="#6B7280" />
+            <TextInput
+              style={styles.input}
+              value={userInfo.contactPersonLastName}
+              onChangeText={(text) => setUserInfo({...userInfo, contactPersonLastName: text})}
+              editable={isEditing}
+              placeholder="Last Name"
             />
           </View>
 
@@ -286,10 +521,10 @@ export default function ProfileScreen() {
             <Mail size={20} color="#6B7280" />
             <TextInput
               style={styles.input}
-              value={userInfo.email}
-              onChangeText={(text) => setUserInfo({...userInfo, email: text})}
+              value={userInfo.contactPersonEmail}
+              onChangeText={(text) => setUserInfo({...userInfo, contactPersonEmail: text})}
               editable={isEditing}
-              placeholder="Store Email"
+              placeholder="Email Address"
               keyboardType="email-address"
             />
           </View>
@@ -298,34 +533,15 @@ export default function ProfileScreen() {
             <Phone size={20} color="#6B7280" />
             <TextInput
               style={styles.input}
-              value={userInfo.phone}
-              onChangeText={(text) => setUserInfo({...userInfo, phone: text})}
+              value={userInfo.contactPersonPhone}
+              onChangeText={(text) => setUserInfo({...userInfo, contactPersonPhone: text})}
               editable={isEditing}
-              placeholder="Store Phone"
+              placeholder="Cell Phone Number"
               keyboardType="phone-pad"
             />
           </View>
         </View>
 
-        {/* Store Management */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Store Management</Text>
-          
-          <TouchableOpacity style={styles.actionItem} onPress={handleManageProducts}>
-            <Package size={20} color="#6B7280" />
-            <Text style={styles.actionText}>Manage Products</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionItem} onPress={handleSalesAnalytics}>
-            <CreditCard size={20} color="#6B7280" />
-            <Text style={styles.actionText}>Sales Analytics</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionItem} onPress={handleStoreSettings}>
-            <Settings size={20} color="#6B7280" />
-            <Text style={styles.actionText}>Store Settings</Text>
-          </TouchableOpacity>
-        </View>
 
         {/* Logout Section */}
         <View style={styles.section}>
@@ -469,6 +685,28 @@ const styles = StyleSheet.create({
   },
   storeNumberInput: {
     backgroundColor: '#F9FAFB',
+  },
+  addressLabel: {
+    fontSize: 16,
+    color: '#6B7280',
+    fontWeight: '600',
+    minWidth: 100,
+  },
+  addressInput: {
+    backgroundColor: '#F9FAFB',
+  },
+  contactLabel: {
+    fontSize: 16,
+    color: '#6B7280',
+    fontWeight: '600',
+    minWidth: 100,
+  },
+  contactInput: {
+    backgroundColor: '#F9FAFB',
+  },
+  multilineInput: {
+    minHeight: 60,
+    textAlignVertical: 'top',
   },
   actionItem: {
     flexDirection: 'row',

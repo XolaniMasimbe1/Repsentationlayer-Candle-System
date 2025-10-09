@@ -7,6 +7,8 @@ import CartPage from './pages/CartPage';
 import OrdersPage from './pages/OrdersPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminLoginPage from './pages/AdminLoginPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminProtectedRoute from './components/AdminProtectedRoute';
 import { CartProvider } from './context/CartContext';
@@ -23,6 +25,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route 
                 path="/cart" 
                 element={
@@ -47,8 +50,10 @@ function App() {
                   </ProtectedRoute>
                 } 
               />
+              {/* Hidden Admin Routes - Only accessible via direct URL */}
+              <Route path="/admin" element={<AdminLoginPage />} />
               <Route 
-                path="/admin" 
+                path="/admin-dashboard" 
                 element={
                   <AdminProtectedRoute>
                     <AdminDashboard />

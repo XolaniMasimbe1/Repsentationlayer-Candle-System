@@ -94,8 +94,33 @@ const OrdersPage = () => {
                 </div>
                 
                 <div className="order-footer">
-                  <div className="order-total">
-                    <span>Total: R{order.totalAmount}</span>
+                  <div className="order-details">
+                    {order.invoice?.invoiceNumber && (
+                      <div className="invoice-info">
+                        <span className="invoice-label">Invoice #:</span>
+                        <span className="invoice-number">{order.invoice.invoiceNumber}</span>
+                      </div>
+                    )}
+                    <div className="order-total">
+                      <span className="total-label">Total Amount:</span>
+                      <span className="total-amount">
+                        R{(() => {
+                          // Try different total amount fields
+                          const total = order.totalAmount || order.totalOrderValue || order.invoiceAmount;
+                          if (total) return total.toFixed(2);
+                          
+                          // Calculate from order items if no total is available
+                          if (order.orderItems && order.orderItems.length > 0) {
+                            const calculatedTotal = order.orderItems.reduce((sum, item) => {
+                              return sum + (item.product?.price * item.quantity);
+                            }, 0);
+                            return calculatedTotal.toFixed(2);
+                          }
+                          
+                          return '0.00';
+                        })()}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
