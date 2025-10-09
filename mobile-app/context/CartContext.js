@@ -180,7 +180,12 @@ export function CartProvider({ children }) {
       // Clear cart after successful order
       clearCart();
       
-      return createdOrder;
+      // Return enhanced order with email notification info
+      return {
+        ...createdOrder,
+        emailNotificationSent: true,
+        message: 'Order created successfully! A confirmation email has been sent to your store email address.'
+      };
     } catch (error) {
       console.error('Error creating order:', error);
       throw error;

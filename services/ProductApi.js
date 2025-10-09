@@ -33,6 +33,26 @@ class ProductApi {
     return `${API_CONFIG.BASE_URL}/product/image/${productNumber}`;
   }
 
+  // Get product image as base64 data URL
+  async getImageAsBase64(productNumber) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/product/image/${productNumber}`);
+      if (!response.ok) {
+        return null; // Return null if no image
+      }
+      
+      const blob = await response.blob();
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    } catch (error) {
+      console.error('Error fetching product image:', error);
+      return null;
+    }
+  }
+
   // Upload/replace product image (expects a local file URI)
   async uploadImage(productNumber, fileUri, mimeType = 'image/jpeg') {
     try {
@@ -181,15 +201,22 @@ class ProductApi {
       const products = await response.json();
       console.log('Products loaded successfully:', products.length, 'products');
       
-      // Transform products to include default image, rating, and manufacturer info
-      return products.map(product => ({
-        ...product,
-        image: this.getImageUrl(product.productNumber),
-        rating: 4.5,
-        inCart: false,
-        manufacturerName: product.manufacturer?.manufacturerName || 'Unknown Manufacturer',
-        manufacturerNumber: product.manufacturer?.manufacturerNumber || null,
-      }));
+      // Transform products to include base64 image data, rating, and manufacturer info
+      const productsWithImages = await Promise.all(
+        products.map(async (product) => {
+          const imageData = await this.getImageAsBase64(product.productNumber);
+          return {
+            ...product,
+            image: imageData || this.getImageUrl(product.productNumber), // Fallback to URL if base64 fails
+            rating: 4.5,
+            inCart: false,
+            manufacturerName: product.manufacturer?.manufacturerName || 'Unknown Manufacturer',
+            manufacturerNumber: product.manufacturer?.manufacturerNumber || null,
+          };
+        })
+      );
+      
+      return productsWithImages;
     } catch (error) {
       console.error('Product API Error - getAll:', error);
       if (error.message.includes('JSON Parse error')) {
@@ -207,9 +234,10 @@ class ProductApi {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const product = await response.json();
+      const imageData = await this.getImageAsBase64(productNumber);
       return {
         ...product,
-        image: this.getImageUrl(productNumber),
+        image: imageData || this.getImageUrl(productNumber), // Fallback to URL if base64 fails
         rating: 4.5,
         manufacturerName: product.manufacturer?.manufacturerName || 'Unknown Manufacturer',
         manufacturerNumber: product.manufacturer?.manufacturerNumber || null,
