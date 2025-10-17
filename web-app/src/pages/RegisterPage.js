@@ -412,18 +412,7 @@ const RegisterPage = () => {
         </div>
       </div>
 
-      {/* 🌿 FOOTER SECTION */}
-      <footer className="site-footer">
-        <div className="footer-content">
-          <p>© {new Date().getFullYear()} Ezelina Candles. All rights reserved.</p>
-          <p>
-            Crafted with ❤️ by{' '}
-            <a href="https://ezelina.co.za" target="_blank" rel="noreferrer">
-              Ezelina Team
-            </a>
-          </p>
-        </div>
-      </footer>
+      
     </div>
   );
 };

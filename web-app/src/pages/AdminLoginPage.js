@@ -124,24 +124,12 @@ const AdminLoginPage = () => {
               </button>
             </form>
 
-            <p className="auth-footer">
-              <Link to="/" className="home-link">
-                ← Back to homepage
-              </Link>
-            </p>
+            
           </div>
         </div>
       </div>
 
-      {/* FOOTER SECTION */}
-      <footer className="site-footer">
-        <div className="footer-content">
-          <p>&copy; {new Date().getFullYear()} Ezelina Candles. All rights reserved.</p>
-          <p>
-            Crafted with ❤️ by <a href="https://ezelina.co.za" target="_blank" rel="noreferrer">Ezelina Team</a>
-          </p>
-        </div>
-      </footer>
+      
     </div>
   );
 };

@@ -14,6 +14,7 @@ import AdminProtectedRoute from './components/AdminProtectedRoute';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import './App.css';
+import Footer from './components/Footer';
 
 function App() {
   return (
@@ -61,6 +62,7 @@ function App() {
                 } 
               />
             </Routes>
+            <Footer />
           </div>
         </Router>
       </CartProvider>
