@@ -72,7 +72,7 @@ const LoginPage = () => {
           </div>
         </div>
 
-        {/* RIGHT SIDE - Existing login form */}
+        {/* RIGHT SIDE - Login Form */}
         <div className="login-right">
           <div className="auth-container">
             <div className="auth-card">
@@ -148,6 +148,16 @@ const LoginPage = () => {
           </div>
         </div>
       </div>
+
+      {/* FOOTER SECTION */}
+      <footer className="site-footer">
+        <div className="footer-content">
+          <p>&copy; {new Date().getFullYear()} Ezelina Candles. All rights reserved.</p>
+          <p>
+            Crafted with ❤️ by <a href="https://ezelina.co.za" target="_blank" rel="noreferrer">Ezelina Team</a>
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };

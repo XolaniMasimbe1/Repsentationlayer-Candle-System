@@ -3220,3 +3220,170 @@ select.form-input:focus {
         grid-template-columns: 1fr;
       }
     }
+.admin-page {
+  background-color: #fff;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.admin-login-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 85vh;
+}
+
+/* LEFT SIDE – ABOUT CANDLES */
+.branding-section {
+  background: linear-gradient(135deg, #f8e8d8, #fdf6f0);
+  color: #2c2c2c;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 3rem;
+  text-align: center;
+}
+
+.brand-title {
+  font-size: 2.5rem;
+  color: #8b4513;
+  margin-bottom: 0.5rem;
+}
+
+.brand-subtitle {
+  font-size: 1.3rem;
+  color: #b56a2a;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.brand-description {
+  max-width: 400px;
+  line-height: 1.6;
+  font-size: 1rem;
+}
+
+/* RIGHT SIDE – SIGN-IN */
+.auth-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #fafafa;
+}
+
+.auth-card {
+  width: 350px;
+  background-color: #fff;
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.auth-card h2 {
+  margin-bottom: 0.5rem;
+  color: #1a1a1a;
+  text-align: center;
+}
+
+.auth-card p {
+  text-align: center;
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+
+.form-group {
+  margin-bottom: 1.2rem;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 0.95rem;
+}
+
+.password-input-container {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #888;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background-color:  #F59E0B;;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background-color:  #F59E0B;;
+}
+
+.home-link {
+  display: block;
+  text-align: center;
+  color: #9fa54a;
+  text-decoration: none;
+  margin-top: 1rem;
+}
+
+.home-link:hover {
+  text-decoration: underline;
+}
+/* FOOTER */
+.admin-footer {
+  background-color: #f5f5f5;
+  color: #444;
+  text-align: center;
+  padding: 1.2rem 0;
+  border-top: 1px solid #ddd;
+  font-size: 0.9rem;
+}
+
+.admin-footer p {
+  margin: 0.3rem 0;
+}
+
+.footer-links a {
+  color: #4a6fa5;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.footer-links a:hover {
+  text-decoration: underline;
+}
+.site-footer {
+  background-color: #222;
+  color: #fff;
+  text-align: center;
+  padding: 1.5rem 0;
+  margin-top: 3rem;
+  font-size: 0.9rem;
+}
+
+.site-footer a {
+  color: #ffb84d;
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  text-decoration: underline;
+}
+
+.footer-content p {
+  margin: 0.3rem 0;
+}
