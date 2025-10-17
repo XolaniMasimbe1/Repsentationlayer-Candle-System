@@ -1676,6 +1676,64 @@
   font-size: 14px;
 }
 
+/* ===== LOGIN PAGE STYLES ===== */
+.login-page-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* LEFT SIDE */
+.login-left {
+  flex: 1;
+  background-color: #ffffff; /* plain white background */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333; /* darker text for contrast on white */
+  text-align: center;
+  padding: 2rem;
+  position: relative;
+}
+
+.login-left::before {
+  content: none; /* remove overlay since no background image */
+}
+
+.login-left-content {
+  position: relative;
+  z-index: 1;
+  max-width: 400px;
+}
+
+.brand-title {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  color: #111;
+}
+
+.brand-description {
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+  color: #444;
+}
+
+.brand-price {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #d4af37; /* gold tone for “R99” text */
+}
+
+/* RIGHT SIDE */
+.login-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fff;
+}
+
+
 /* Products Grid */
 .products-grid {
   display: grid;

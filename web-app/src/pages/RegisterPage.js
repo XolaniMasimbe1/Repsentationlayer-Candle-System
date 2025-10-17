@@ -16,10 +16,10 @@ const RegisterPage = () => {
     // Address Information
     streetNumber: '',
     streetName: '',
-    suburb: '',
+    town: '',
     city: '',
-    postalCode: '',
     province: '',
+    postalCode: '',
     country: 'South Africa',
     
     // Contact Person Information
@@ -61,12 +61,12 @@ const RegisterPage = () => {
         storeEmail: formData.storeEmail,
         passwordHash: formData.password,
         address: {
-          streetNumber: formData.streetNumber,
+          StreetNumber: formData.streetNumber,
           streetName: formData.streetName,
-          suburb: formData.suburb,
+          town: formData.town,
           city: formData.city,
-          postalCode: formData.postalCode,
           province: formData.province,
+          postalCode: formData.postalCode,
           country: formData.country
         },
         contactPersons: [{
@@ -254,19 +254,19 @@ const RegisterPage = () => {
                 </div>
                 
                 <div className="form-group">
-                  <label htmlFor="suburb">
+                  <label htmlFor="town">
                     <span className="label-icon"></span>
-                    Suburb *
+                    Town *
                   </label>
                   <input
                     type="text"
-                    id="suburb"
-                    name="suburb"
-                    value={formData.suburb}
+                    id="town"
+                    name="town"
+                    value={formData.town}
                     onChange={handleChange}
                     required
                     className="form-input"
-                    placeholder="Enter suburb"
+                    placeholder="Enter town"
                   />
                 </div>
                 
@@ -287,24 +287,10 @@ const RegisterPage = () => {
                       placeholder="Enter city"
                     />
                   </div>
+
                   
-                  <div className="form-group">
-                    <label htmlFor="postalCode">
-                      <span className="label-icon"></span>
-                      Postal Code *
-                    </label>
-                    <input
-                      type="text"
-                      id="postalCode"
-                      name="postalCode"
-                      value={formData.postalCode}
-                      onChange={handleChange}
-                      required
-                      className="form-input"
-                      placeholder="Enter postal code"
-                    />
-                  </div>
-                </div>
+
+              
                 
                 <div className="form-row">
                   <div className="form-group">
@@ -332,6 +318,24 @@ const RegisterPage = () => {
                       <option value="LIMPOPO">Limpopo</option>
                     </select>
                   </div>
+
+                  <div className="form-group">
+                    <label htmlFor="postalCode">
+                      <span className="label-icon"></span>
+                      Postal Code *
+                    </label>
+                    <input
+                      type="text"
+                      id="postalCode"
+                      name="postalCode"
+                      value={formData.postalCode}
+                      onChange={handleChange}
+                      required
+                      className="form-input"
+                      placeholder="Enter postal code"
+                    />
+                  </div>
+                </div>
                   
                   <div className="form-group">
                     <label htmlFor="country">
