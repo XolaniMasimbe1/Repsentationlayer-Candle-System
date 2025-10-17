@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Shield, Lock } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { JwtAuthService } from '../services';
 import Header from '../components/Header';
@@ -32,11 +32,7 @@ const AdminLoginPage = () => {
       const result = await JwtAuthService.loginAdmin(formData.email, formData.password);
       
       if (result && result.user && result.user.role === 'ADMIN') {
-        console.log('Admin login successful');
-        console.log('JWT Token received:', result.token);
-        // Update AuthContext with user data
         login(result.user);
-        // Redirect to admin dashboard immediately
         navigate('/admin-dashboard', { replace: true });
       } else {
         setError('Access denied. Admin privileges required.');
@@ -50,21 +46,30 @@ const AdminLoginPage = () => {
   };
 
   return (
-    <div className="App">
+    <div className="admin-page">
       <Header />
-      
-      <div className="container">
-        <div className="auth-container">
+
+      <div className="admin-login-layout">
+        {/* LEFT SIDE – ABOUT CANDLES */}
+        <div className="branding-section">
+          <h1 className="brand-title">Ezelina Candles</h1>
+          <p className="brand-subtitle">Luxury Handcrafted Candles</p>
+          <p className="brand-description">
+            Our candles are designed to bring warmth, relaxation, and elegance
+            into every room. Each scent tells a story — from calming lavender to
+            energizing citrus, every candle is made with love and natural
+            ingredients.
+          </p>
+        </div>
+
+        {/* RIGHT SIDE – ADMIN SIGN-IN */}
+        <div className="auth-section">
           <div className="auth-card">
-            <h2>LOGIN AS ADMIN</h2>
-            <p>Administrative Access</p>
-            
-            {error && (
-              <div className="error-message">
-                {error}
-              </div>
-            )}
-            
+            <h2>Admin Login</h2>
+            <p>Administrative Access Only</p>
+
+            {error && <div className="error-message">{error}</div>}
+
             <form onSubmit={handleSubmit} className="auth-form">
               <div className="form-group">
                 <label htmlFor="email">Admin Email</label>
@@ -79,7 +84,7 @@ const AdminLoginPage = () => {
                   placeholder="Enter your admin email"
                 />
               </div>
-              
+
               <div className="form-group">
                 <label htmlFor="password">Password</label>
                 <div className="password-input-container">
@@ -102,9 +107,9 @@ const AdminLoginPage = () => {
                   </button>
                 </div>
               </div>
-              
-              <button 
-                type="submit" 
+
+              <button
+                type="submit"
                 className="btn btn-primary auth-btn"
                 disabled={loading}
               >
@@ -118,13 +123,25 @@ const AdminLoginPage = () => {
                 )}
               </button>
             </form>
-            
+
             <p className="auth-footer">
-              <Link to="/" className="home-link">← back to homepage</Link>
+              <Link to="/" className="home-link">
+                ← Back to homepage
+              </Link>
             </p>
           </div>
         </div>
       </div>
+
+      {/* FOOTER SECTION */}
+      <footer className="site-footer">
+        <div className="footer-content">
+          <p>&copy; {new Date().getFullYear()} Ezelina Candles. All rights reserved.</p>
+          <p>
+            Crafted with ❤️ by <a href="https://ezelina.co.za" target="_blank" rel="noreferrer">Ezelina Team</a>
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };
