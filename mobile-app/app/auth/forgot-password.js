@@ -112,7 +112,7 @@ export default function ForgotPasswordScreen() {
                 Store Owner
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
+           {/*<TouchableOpacity
               style={[styles.userTypeButton, userType === 'admin' && styles.activeUserType]}
               onPress={() => setUserType('admin')}
             >
@@ -120,7 +120,7 @@ export default function ForgotPasswordScreen() {
               <Text style={[styles.userTypeText, userType === 'admin' && styles.activeUserTypeText]}>
                 Admin
               </Text>
-            </TouchableOpacity>
+            </TouchableOpacity>*/} 
           </View>
 
           {/* Email Input */}
