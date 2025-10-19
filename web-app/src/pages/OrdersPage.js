@@ -53,6 +53,43 @@ const OrdersPage = () => {
     }
   };
 
+  // Format order date safely: if backend sends date without timezone, parse as local time.
+  // If time resolves to midnight (e.g., 00:00 or appears as 02:00 due to UTC->local), show only the date.
+  const formatOrderDate = (value) => {
+    try {
+      if (!value) return '';
+      if (typeof value === 'string') {
+        const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+        const noTz = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(value);
+        if (dateOnly) {
+          const [y, m, d] = value.split('-').map(Number);
+          const dt = new Date(y, m - 1, d, 0, 0, 0);
+          return dt.toLocaleDateString();
+        }
+        if (noTz) {
+          const [datePart, timePart] = value.split('T');
+          const [y, m, d] = datePart.split('-').map(Number);
+          const [hh, mm, ss] = timePart.split(':').map(Number);
+          const dt = new Date(y, m - 1, d, hh, mm, ss);
+          if ((hh === 0 || hh === 24) && mm === 0 && ss === 0) return dt.toLocaleDateString();
+          return dt.toLocaleString();
+        }
+      }
+      const dt = new Date(value);
+      if (isNaN(dt.getTime())) return String(value);
+      const h = dt.getHours();
+      const m = dt.getMinutes();
+      const s = dt.getSeconds();
+      if ((h === 0 || h === 24 || h === 2) && m === 0 && s === 0) {
+        // Many backends send 00:00:00 or 00:00:00Z (which shows as 02:00 in +02) for date-only fields
+        return dt.toLocaleDateString();
+      }
+      return dt.toLocaleString();
+    } catch (e) {
+      return String(value);
+    }
+  };
+
   const viewOrder = (order) => setModalOrder(order);
 
   if (!isAuthenticated) {
@@ -94,7 +131,7 @@ const OrdersPage = () => {
                     <div className="order-info">
                       <h3>Order #{order.orderNumber}</h3>
                       <p className="order-date">
-                        {new Date(order.orderDate).toLocaleString()}
+                        {formatOrderDate(order.orderDate)}
                       </p>
                     </div>
                   </div>
@@ -152,24 +189,32 @@ const OrdersPage = () => {
               </div>
 
               <div className="modal-content">
-                <div className="modal-order-items">
+                <div className="order-items" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {modalOrder.orderItems?.map((item) => (
                     <div
                       key={item.id}
                       className="modal-item"
-                      style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
+                      style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minHeight: '64px' }}
                     >
                       <img
-                        src={item.product?.imageUrl || 'https://placehold.co/50x50?text=No+Image'}
+                        src={
+                          item.product?.image ||
+                          item.product?.imageUrl ||
+                          (item.product?.productNumber ? OrderApi.getProductImageUrl(item.product.productNumber) : null) ||
+                          'https://placehold.co/50x50?text=No+Image'
+                        }
                         alt={item.product?.name || 'No Image'}
+                        onError={(e) => { e.target.src = 'https://placehold.co/50x50?text=No+Image'; }}
                         style={{
-                          width: '50px',
-                          height: '50px',
+                          width: '64px',
+                          height: '64px',
                           objectFit: 'cover',
-                          borderRadius: '4px'
+                          borderRadius: '6px',
+                          flex: '0 0 64px',
+                          display: 'block'
                         }}
                       />
-                      <div>
+                      <div style={{ flex: 1 }}>
                         <span>{item.product?.name || 'Unknown Product'}</span> x {item.quantity} → R
                         {((item.product?.price || 0) * item.quantity).toFixed(2)}
                       </div>

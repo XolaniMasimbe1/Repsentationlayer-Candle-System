@@ -75,12 +75,6 @@ const HomePage = () => {
   };
 
   const handleAddToCart = (product) => {
-    if (!isAuthenticated) {
-      const shouldLogin = window.confirm('Please sign in to add items to cart. Would you like to sign in now?');
-      if (shouldLogin) navigate('/login');
-      return;
-    }
-
     addToCart(product);
     setAddedItems(prev => new Set([...prev, product.productNumber]));
     setTimeout(() => {
@@ -146,7 +140,7 @@ const HomePage = () => {
             product={product}
             onAddToCart={handleAddToCart}
             isAdded={addedItems.has(product.productNumber)}
-            disabled={!isAuthenticated}
+            disabled={false}
           />
           <span className="new-badge">New!</span>
         </div>
@@ -175,7 +169,7 @@ const HomePage = () => {
                 product={product}
                 onAddToCart={handleAddToCart}
                 isAdded={addedItems.has(product.productNumber)}
-                disabled={!isAuthenticated}
+                disabled={false}
               />
             ))}
           </div>
