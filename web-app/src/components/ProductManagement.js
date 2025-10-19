@@ -308,20 +308,20 @@ const ProductManagement = () => {
         </button>
       </div>
 
-      {/* Products List */}
-      <div className="products-container">
-        {filteredProducts.length > 0 ? (
-          filteredProducts.map(renderProductCard)
-        ) : (
-          <div className="no-products-container">
-            <Package size={64} color="#D1D5DB" />
-            <h3 className="no-products-title">No products found</h3>
-            <p className="no-products-subtitle">
-              {searchQuery ? 'Try adjusting your search' : 'Add your first product to get started'}
-            </p>
-          </div>
-        )}
-      </div>
+      <div className="products-container grid">
+  {filteredProducts.length > 0 ? (
+    filteredProducts.map(renderProductCard)
+  ) : (
+    <div className="no-products-container">
+      <Package size={64} color="#D1D5DB" />
+      <h3 className="no-products-title">No products found</h3>
+      <p className="no-products-subtitle">
+        {searchQuery ? 'Try adjusting your search' : 'Add your first product to get started'}
+      </p>
+    </div>
+  )}
+</div>
+
 
       {/* Add/Edit Product Modal */}
       {showAddModal && (
