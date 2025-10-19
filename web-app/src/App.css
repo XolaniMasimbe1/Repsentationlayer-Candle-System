@@ -4016,3 +4016,492 @@ select.form-input:focus {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* Container for the whole dashboard */
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Left sidebar / system management */
+.sidebar {
+  width: 250px; /* adjust width as needed */
+  background-color: #F3F4F6; /* light gray background */
+  padding: 20px;
+  box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+}
+
+/* Main content area */
+.main-content {
+  flex: 1;
+  padding: 40px;
+}
+
+/* Keep your existing intro styles */
+.dashboard-intro {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.dashboard-intro h2 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1F2937;
+  margin-bottom: 8px;
+}
+
+.dashboard-intro p {
+  font-size: 16px;
+  color: #6B7280;
+}
+/* ===== Container ===== */
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  gap: 20px;
+  background-color: #F9FAFB;
+  font-family: 'Inter', sans-serif;
+}
+
+/* ===== Sidebar ===== */
+.sidebar {
+  width: 220px;
+  background-color: #F3F4F6;
+  padding: 20px;
+  box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-radius: 8px;
+}
+
+.sidebar h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: #1F2937;
+}
+
+.admin-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: #ffffff;
+  border: 1px solid #D1D5DB;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  color: #1F2937;
+  transition: all 0.2s;
+}
+
+.admin-btn:hover {
+  background-color: #3B82F6;
+  color: white;
+}
+
+/* ===== Main Content ===== */
+.main-content {
+  flex: 1;
+  padding: 20px 40px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+/* ===== Stat Cards ===== */
+.admin-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  background-color: #F9FAFB;
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.stat-card h3 {
+  font-size: 20px;
+  margin: 0;
+  color: #111827;
+}
+
+.stat-card p {
+  margin: 0;
+  font-size: 14px;
+  color: #6B7280;
+}
+
+.stat-card small {
+  font-size: 12px;
+  color: #9CA3AF;
+}
+
+/* ===== Orders Table ===== */
+.orders-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.table-header, .table-row {
+  display: grid;
+  grid-template-columns: 2fr 3fr 2fr 2fr 2fr;
+  padding: 8px 12px;
+  background-color: #F3F4F6;
+  border-radius: 6px;
+  align-items: center;
+}
+
+.table-row {
+  background-color: #ffffff;
+}
+
+.status-badge {
+  background-color: #10B981;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-block;
+}
+
+/* ===== Admin Footer ===== */
+.admin-footer {
+  margin-top: 40px;
+  text-align: center;
+}
+
+.security-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #6B7280;
+  font-size: 12px;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 1024px) {
+  .dashboard-container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .main-content {
+    padding: 20px;
+  }
+}
+/* Sidebar buttons */
+.admin-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  margin-bottom: 8px;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  color: #374151; /* default text */
+}
+
+.admin-btn:hover {
+  background-color: #f3f4f6;
+  border-radius: 6px;
+}
+
+.admin-btn.active {
+  background-color: #3B82F6; /* blue */
+  color: white;
+  border-radius: 6px;
+}
+.products-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px; /* Space between cards */
+  padding: 10px;
+}
+
+.product-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 16px;
+  transition: transform 0.2s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+}
+/* Full page layout */
+.product-management {
+  min-height: 100vh;       /* Full viewport height */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  box-sizing: border-box;
+  background-color: #f9f9f9; /* optional page background */
+}
+
+/* Header and search stay fixed size */
+.management-header,
+.search-container {
+  flex-shrink: 0;
+}
+
+/* Products container fills remaining space */
+.products-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); /* responsive grid */
+  gap: 20px;           /* spacing between cards */
+  flex-grow: 1;         /* take remaining vertical space */
+  overflow-y: auto;     /* scroll if many products */
+  padding: 10px 0;
+}
+
+/* Product card styling */
+.product-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+}
+
+/* Optional: modal overlay fills viewport */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-container {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+/* Full page wrapper for all pages */
+.full-page-layout {
+  min-height: 100vh;       /* Full viewport height */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f9f9f9; /* optional page background */
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* Scrollable content container (inside each page) */
+.page-content {
+  flex-grow: 1;             /* take remaining vertical space */
+  overflow-y: auto;         /* scroll if content exceeds height */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Grid container for lists (products, orders, etc.) */
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+  padding: 10px 0;
+}
+/* Full-page layout for Admin Management */
+.admin-management,
+.full-page {
+  min-height: 100vh;       /* full viewport height */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f9f9f9; /* optional */
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* Header stays fixed size */
+.admin-header {
+  flex-shrink: 0;
+}
+
+/* Main content area scrolls if necessary */
+.admin-content {
+  flex-grow: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Optional grid for admin cards or sections */
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+  padding: 10px 0;
+}
+/* Full-page layout */
+.full-page {
+  min-height: 100vh;       /* Full viewport height */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f9f9f9;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* Header stays fixed */
+.management-header {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* Main scrollable content */
+.manufacturers-container {
+  flex-grow: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  padding-bottom: 20px;
+}
+
+/* Manufacturer card */
+.manufacturer-card {
+  background-color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease;
+}
+
+.manufacturer-card:hover {
+  transform: translateY(-4px);
+}
+
+/* Manufacturer header inside card */
+.manufacturer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+/* Card details */
+.detail-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.detail-label {
+  font-weight: 500;
+  margin-left: 6px;
+  margin-right: 6px;
+}
+
+.detail-value {
+  font-weight: 400;
+  color: #374151;
+}
+/* ==================== Universal Add Button ==================== */
+.add-button {
+  display: inline-flex;           /* align icon and text horizontally */
+  align-items: center;            /* center vertically */
+  justify-content: center;
+  gap: 0.5rem;                    /* space between + and text */
+  background-color: #F59E0B;      /* bright orange */
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.45rem 1.2rem;        /* slightly smaller for professional look */
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  min-width: 130px;               /* compact width */
+  max-width: 100%;
+  text-align: center;
+  transition: all 0.2s ease-in-out;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+}
+
+.add-button span {
+  display: inline-block;
+  white-space: nowrap; /* prevent wrapping of text */
+}
+
+/* Hover Effect */
+.add-button:hover {
+  background-color: #D97706; /* darker orange */
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+/* Icon inside button */
+.add-button svg {
+  width: 16px;     /* smaller plus icon */
+  height: 16px;
+}
+
+.retail-store-management {
+  flex: 1;               /* Fill the parent flex container */
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background-color: #f9fafb;
+}
+
+.retail-stores-container {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 20px;
+}
+.retail-store-management {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background-color: #f9fafb;
+}
