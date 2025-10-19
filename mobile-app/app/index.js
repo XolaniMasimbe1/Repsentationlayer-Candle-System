@@ -34,13 +34,15 @@ export default function IndexScreen() {
   const { user, store } = useCart();
 
   // Check if user is authenticated (retail store users only)
-  const isLoggedIn = user && user.username;
+  const isLoggedIn = user && (user.username || user.email || user.id);
   const isStoreOwner = isLoggedIn && store && store.storeNumber;
 
   console.log('IndexScreen - Auth check:', {
     hasUser: !!user,
     hasStore: !!store,
     userUsername: user?.username,
+    userEmail: user?.email,
+    userId: user?.id,
     storeNumber: store?.storeNumber,
     isLoggedIn: isLoggedIn,
     isStoreOwner: isStoreOwner,

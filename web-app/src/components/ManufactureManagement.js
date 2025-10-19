@@ -8,10 +8,7 @@ import {
   Filter,
   X,
   Save,
-  Building,
-  MapPin,
-  Phone,
-  Mail
+  Building
 } from 'lucide-react';
 import { ManufactureApi } from '../services';
 
@@ -85,7 +82,6 @@ const ManufactureManagement = () => {
   const handleDeleteManufacturer = async (manufacturerNumber) => {
     if (window.confirm('Are you sure you want to delete this manufacturer? This action cannot be undone.')) {
       try {
-        // Note: Implement delete functionality based on your backend requirements
         alert('Delete functionality would be implemented based on your backend requirements');
       } catch (error) {
         alert(`Failed to delete manufacturer: ${error.message}`);
@@ -168,7 +164,7 @@ const ManufactureManagement = () => {
   }
 
   return (
-    <div className="manufacture-management">
+    <div className="manufacture-management full-page">
       {/* Header */}
       <div className="management-header">
         <h2 className="management-title">Manufacturer Management</h2>

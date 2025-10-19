@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Shield, Lock } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { JwtAuthService } from '../services';
 import Header from '../components/Header';
@@ -32,11 +32,7 @@ const AdminLoginPage = () => {
       const result = await JwtAuthService.loginAdmin(formData.email, formData.password);
       
       if (result && result.user && result.user.role === 'ADMIN') {
-        console.log('Admin login successful');
-        console.log('JWT Token received:', result.token);
-        // Update AuthContext with user data
         login(result.user);
-        // Redirect to admin dashboard immediately
         navigate('/admin-dashboard', { replace: true });
       } else {
         setError('Access denied. Admin privileges required.');
@@ -52,76 +48,84 @@ const AdminLoginPage = () => {
   return (
     <div className="App">
       <Header />
-      
-      <div className="container">
-        <div className="auth-container">
-          <div className="auth-card">
-            <h2>LOGIN AS ADMIN</h2>
-            <p>Administrative Access</p>
-            
-            {error && (
-              <div className="error-message">
-                {error}
-              </div>
-            )}
-            
-            <form onSubmit={handleSubmit} className="auth-form">
-              <div className="form-group">
-                <label htmlFor="email">Admin Email</label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  className="form-input"
-                  placeholder="Enter your admin email"
-                />
-              </div>
-              
-              <div className="form-group">
-                <label htmlFor="password">Password</label>
-                <div className="password-input-container">
+
+      <div className="login-page-container">
+        {/* LEFT SIDE - Candle Info (match LoginPage) */}
+        <div className="login-left">
+          <div className="login-left-content">
+            <h1 className="brand-title">Ezelina Candles</h1>
+            <p className="brand-description">
+              Discover the warm glow of Ezelina Candles — handcrafted with love.
+            </p>
+            <p className="brand-price">
+              Starting from just <strong>R99</strong>
+            </p>
+          </div>
+        </div>
+
+        {/* RIGHT SIDE - Admin Login Form (match LoginPage structure) */}
+        <div className="login-right">
+          <div className="auth-container">
+            <div className="auth-card">
+              <h2>Admin Login</h2>
+              <p>Administrative Access Only</p>
+
+              {error && <div className="error-message">{error}</div>}
+
+              <form onSubmit={handleSubmit} className="auth-form">
+                <div className="form-group">
+                  <label htmlFor="email">Admin Email</label>
                   <input
-                    type={showPassword ? 'text' : 'password'}
-                    id="password"
-                    name="password"
-                    value={formData.password}
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
                     onChange={handleChange}
                     required
                     className="form-input"
-                    placeholder="Enter your password"
+                    placeholder="Enter your admin email"
                   />
-                  <button
-                    type="button"
-                    className="password-toggle"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
                 </div>
-              </div>
-              
-              <button 
-                type="submit" 
-                className="btn btn-primary auth-btn"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <div className="loading-spinner"></div>
-                    Signing In...
-                  </>
-                ) : (
-                  'Sign In'
-                )}
-              </button>
-            </form>
-            
-            <p className="auth-footer">
-              <Link to="/" className="home-link">← back to homepage</Link>
-            </p>
+
+                <div className="form-group">
+                  <label htmlFor="password">Password</label>
+                  <div className="password-input-container">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      id="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleChange}
+                      required
+                      className="form-input"
+                      placeholder="Enter your password"
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle"
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary auth-btn"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      <div className="loading-spinner"></div>
+                      Signing In...
+                    </>
+                  ) : (
+                    'Sign In'
+                  )}
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
