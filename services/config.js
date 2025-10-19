@@ -25,7 +25,7 @@
 const API_CONFIG = {
   // Base URL for the backend API
   //Also check Package.json file for proxy setup
-  BASE_URL: 'http://192.168.12.84:8080/CandleSystem',
+  BASE_URL: 'http://192.168.12.27:8080/CandleSystem',
   
   // API Endpoints (matching backend controller mappings)
   ENDPOINTS: {

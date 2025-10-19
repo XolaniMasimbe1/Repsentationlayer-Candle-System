@@ -18,8 +18,8 @@ const RegisterPage = () => {
     streetName: '',
     suburb: '',
     city: '',
-    postalCode: '',
     province: '',
+    postalCode: '',
     country: 'South Africa',
     
     // Contact Person Information
@@ -28,11 +28,12 @@ const RegisterPage = () => {
     email: '',
     cellPhoneNumber: ''
   });
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -55,7 +56,6 @@ const RegisterPage = () => {
     }
 
     try {
-      // Structure the data to match backend expectations
       const storeData = {
         storeName: formData.storeName,
         storeEmail: formData.storeEmail,
@@ -65,16 +65,18 @@ const RegisterPage = () => {
           streetName: formData.streetName,
           suburb: formData.suburb,
           city: formData.city,
-          postalCode: formData.postalCode,
           province: formData.province,
+          postalCode: formData.postalCode,
           country: formData.country
         },
-        contactPersons: [{
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          emailAddress: formData.email,
-          cellPhoneNumber: formData.cellPhoneNumber
-        }]
+        contactPersons: [
+          {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            emailAddress: formData.email,
+            cellPhoneNumber: formData.cellPhoneNumber
+          }
+        ]
       };
 
       const response = await RetailStoreApi.createCompleteStore(storeData);
@@ -112,19 +114,15 @@ const RegisterPage = () => {
             )}
             
             <form onSubmit={handleSubmit} className="registration-form">
-              { /* Store Information Section */ }
+              {/* Store Information Section */}
               <div className="form-section">
                 <div className="section-header">
-                  
-                  <h3 >Store Information </h3>
+                  <h3>Store Information</h3>
                 </div>
-                
+
                 <div className="form-row">
                   <div className="form-group">
-                    <label htmlFor="storeName">
-                      <span className="label-icon"></span>
-                      Store Name *
-                    </label>
+                    <label htmlFor="storeName">Store Name *</label>
                     <input
                       type="text"
                       id="storeName"
@@ -136,12 +134,9 @@ const RegisterPage = () => {
                       placeholder="Enter your store name"
                     />
                   </div>
-                  
+
                   <div className="form-group">
-                    <label htmlFor="storeEmail">
-                      <span className="label-icon"></span>
-                      Store Email *
-                    </label>
+                    <label htmlFor="storeEmail">Store Email *</label>
                     <input
                       type="email"
                       id="storeEmail"
@@ -154,13 +149,10 @@ const RegisterPage = () => {
                     />
                   </div>
                 </div>
-                
+
                 <div className="form-row">
                   <div className="form-group">
-                    <label htmlFor="password">
-                      <span className="label-icon"></span>
-                      Password *
-                    </label>
+                    <label htmlFor="password">Password *</label>
                     <div className="password-input-container">
                       <input
                         type={showPassword ? 'text' : 'password'}
@@ -181,12 +173,9 @@ const RegisterPage = () => {
                       </button>
                     </div>
                   </div>
-                  
+
                   <div className="form-group">
-                    <label htmlFor="confirmPassword">
-                      <span className="label-icon"></span>
-                      Confirm Password *
-                    </label>
+                    <label htmlFor="confirmPassword">Confirm Password *</label>
                     <div className="password-input-container">
                       <input
                         type={showConfirmPassword ? 'text' : 'password'}
@@ -209,20 +198,16 @@ const RegisterPage = () => {
                   </div>
                 </div>
               </div>
-              
+
               {/* Address Information Section */}
               <div className="form-section">
                 <div className="section-header">
-                 
                   <h3>Address Information</h3>
                 </div>
-                
+
                 <div className="form-row">
                   <div className="form-group">
-                    <label htmlFor="streetNumber">
-                      <span className="label-icon"></span>
-                      Street Number *
-                    </label>
+                    <label htmlFor="streetNumber">Street Number *</label>
                     <input
                       type="text"
                       id="streetNumber"
@@ -234,12 +219,9 @@ const RegisterPage = () => {
                       placeholder="Enter street number"
                     />
                   </div>
-                  
+
                   <div className="form-group">
-                    <label htmlFor="streetName">
-                      <span className="label-icon"></span>
-                      Street Name *
-                    </label>
+                    <label htmlFor="streetName">Street Name *</label>
                     <input
                       type="text"
                       id="streetName"
@@ -252,12 +234,9 @@ const RegisterPage = () => {
                     />
                   </div>
                 </div>
-                
+
                 <div className="form-group">
-                  <label htmlFor="suburb">
-                    <span className="label-icon"></span>
-                    Suburb *
-                  </label>
+                  <label htmlFor="suburb">Suburb *</label>
                   <input
                     type="text"
                     id="suburb"
@@ -269,13 +248,10 @@ const RegisterPage = () => {
                     placeholder="Enter suburb"
                   />
                 </div>
-                
+
                 <div className="form-row">
                   <div className="form-group">
-                    <label htmlFor="city">
-                      <span className="label-icon"></span>
-                      City *
-                    </label>
+                    <label htmlFor="city">City *</label>
                     <input
                       type="text"
                       id="city"
@@ -287,31 +263,9 @@ const RegisterPage = () => {
                       placeholder="Enter city"
                     />
                   </div>
-                  
+
                   <div className="form-group">
-                    <label htmlFor="postalCode">
-                      <span className="label-icon"></span>
-                      Postal Code *
-                    </label>
-                    <input
-                      type="text"
-                      id="postalCode"
-                      name="postalCode"
-                      value={formData.postalCode}
-                      onChange={handleChange}
-                      required
-                      className="form-input"
-                      placeholder="Enter postal code"
-                    />
-                  </div>
-                </div>
-                
-                <div className="form-row">
-                  <div className="form-group">
-                    <label htmlFor="province">
-                      <span className="label-icon"></span>
-                      Province *
-                    </label>
+                    <label htmlFor="province">Province *</label>
                     <select
                       id="province"
                       name="province"
@@ -332,39 +286,44 @@ const RegisterPage = () => {
                       <option value="LIMPOPO">Limpopo</option>
                     </select>
                   </div>
-                  
+
                   <div className="form-group">
-                    <label htmlFor="country">
-                      <span className="label-icon"></span>
-                      Country
-                    </label>
+                    <label htmlFor="postalCode">Postal Code *</label>
                     <input
                       type="text"
-                      id="country"
-                      name="country"
-                      value={formData.country}
+                      id="postalCode"
+                      name="postalCode"
+                      value={formData.postalCode}
                       onChange={handleChange}
+                      required
                       className="form-input"
-                      placeholder="South Africa"
-                      readOnly
+                      placeholder="Enter postal code"
                     />
                   </div>
                 </div>
+
+                <div className="form-group">
+                  <label htmlFor="country">Country</label>
+                  <input
+                    type="text"
+                    id="country"
+                    name="country"
+                    value={formData.country}
+                    readOnly
+                    className="form-input"
+                  />
+                </div>
               </div>
-              
+
               {/* Contact Person Information Section */}
               <div className="form-section">
                 <div className="section-header">
-                
                   <h3>Contact Person Information</h3>
                 </div>
-                
+
                 <div className="form-row">
                   <div className="form-group">
-                    <label htmlFor="firstName">
-                      <span className="label-icon"></span>
-                      First Name *
-                    </label>
+                    <label htmlFor="firstName">First Name *</label>
                     <input
                       type="text"
                       id="firstName"
@@ -376,13 +335,10 @@ const RegisterPage = () => {
                       placeholder="Enter first name"
                     />
                   </div>
-                  
+
                   <div className="form-group">
-                     <label htmlFor="lastName" className="font-bold">
-                      <span className="label-icon"></span>
-                      Last Name *
-                    </label>
-                    <input 
+                    <label htmlFor="lastName">Last Name *</label>
+                    <input
                       type="text"
                       id="lastName"
                       name="lastName"
@@ -391,17 +347,13 @@ const RegisterPage = () => {
                       required
                       className="form-input"
                       placeholder="Enter last name"
-                      
                     />
                   </div>
                 </div>
-                
+
                 <div className="form-row">
                   <div className="form-group">
-                    <label htmlFor="email">
-                      <span className="label-icon"></span>
-                      Email Address *
-                    </label>
+                    <label htmlFor="email">Email Address *</label>
                     <input
                       type="email"
                       id="email"
@@ -413,12 +365,9 @@ const RegisterPage = () => {
                       placeholder="Enter email address"
                     />
                   </div>
-                  
+
                   <div className="form-group">
-                    <label htmlFor="cellPhoneNumber">
-                      <span className="label-icon"></span>
-                      Cell Phone Number *
-                    </label>
+                    <label htmlFor="cellPhoneNumber">Cell Phone Number *</label>
                     <input
                       type="tel"
                       id="cellPhoneNumber"
@@ -432,14 +381,10 @@ const RegisterPage = () => {
                   </div>
                 </div>
               </div>
-              
+
               {/* Submit Button */}
               <div className="form-actions">
-                <button 
-                  type="submit" 
-                  className="submit-btn"
-                  disabled={loading}
-                >
+                <button type="submit" className="submit-btn" disabled={loading}>
                   {loading ? (
                     <>
                       <div className="loading-spinner"></div>
@@ -454,13 +399,20 @@ const RegisterPage = () => {
                 </button>
               </div>
             </form>
-            
+
             <div className="registration-footer">
-              <p>Already have an account? <Link to="/login" className="login-link">Sign in here</Link></p>
+              <p>
+                Already have an account?{' '}
+                <Link to="/login" className="login-link">
+                  Sign in here
+                </Link>
+              </p>
             </div>
           </div>
         </div>
       </div>
+
+      
     </div>
   );
 };

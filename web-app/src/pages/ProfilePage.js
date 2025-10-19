@@ -24,10 +24,10 @@ const ProfilePage = () => {
     // Address fields
     streetNumber: '',
     streetName: '',
-    suburb: '',
+    town: '',
     city: '',
-    postalCode: '',
     province: '',
+    postalCode: '',
     country: 'South Africa',
     // Contact person fields
     contactPersonFirstName: '',

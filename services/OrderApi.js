@@ -190,8 +190,22 @@ class OrderApi {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
-      const orders = await response.json();
-      console.log('Orders received from API:', orders);
+      const payload = await response.json();
+      // Normalize payload to array
+      let orders = Array.isArray(payload) ? payload : (payload ? [payload] : []);
+      // Dedupe by orderNumber and sort by orderDate desc
+      const seen = new Set();
+      orders = orders.filter(o => {
+        const key = o?.orderNumber;
+        if (!key || seen.has(key)) return key && !seen.has(key);
+        seen.add(key);
+        return true;
+      }).sort((a, b) => {
+        const da = a?.orderDate ? new Date(a.orderDate).getTime() : 0;
+        const db = b?.orderDate ? new Date(b.orderDate).getTime() : 0;
+        return db - da;
+      });
+      console.log('Orders normalized count:', orders.length);
       return orders;
     } catch (error) {
       console.error('Order API Error - getOrdersByStoreId:', error);
