@@ -29,11 +29,7 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route 
                 path="/cart" 
-                element={
-                  <ProtectedRoute>
-                    <CartPage />
-                  </ProtectedRoute>
-                } 
+                element={<CartPage />} 
               />
               <Route 
                 path="/orders" 

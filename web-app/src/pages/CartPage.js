@@ -186,13 +186,21 @@ const CartPage = () => {
                     >
                       Continue Shopping
                     </button>
-                    <button 
-                      className="btn btn-primary checkout-btn"
-                      onClick={() => navigate('/login')}
-                    >
-                      <User size={20} />
-                      Sign In to Complete Order
-                    </button>
+                    <div className="auth-actions">
+                      <button 
+                        className="btn btn-primary checkout-btn"
+                        onClick={() => navigate('/login')}
+                      >
+                        <User size={20} />
+                        Sign In to Complete Order
+                      </button>
+                      <button 
+                        className="btn btn-outline"
+                        onClick={() => navigate('/register')}
+                      >
+                        Create Account
+                      </button>
+                    </div>
                   </div>
                 </div>
               </>
