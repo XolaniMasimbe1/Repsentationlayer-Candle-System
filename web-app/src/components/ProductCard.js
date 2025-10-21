@@ -79,6 +79,10 @@ const ProductCard = ({ product, onAddToCart, isAdded, disabled }) => {
         
         <div className="price-row">
           <span className="price">R{product.price}</span>
+        </div>
+
+        {/* Action row below price */}
+        <div className="action-row">
           {renderAddToCartButton()}
         </div>
         

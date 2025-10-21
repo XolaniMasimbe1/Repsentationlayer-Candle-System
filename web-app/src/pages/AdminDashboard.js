@@ -25,6 +25,9 @@ const AdminDashboard = () => {
     ordersByUser: []
   });
   const [statsLoaded, setStatsLoaded] = useState(false);
+  const [ordersList, setOrdersList] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
 
   // Redirect if not admin
   useEffect(() => {
@@ -38,6 +41,7 @@ const AdminDashboard = () => {
   // Refresh stats when returning to dashboard
   useEffect(() => {
     if (currentView === 'dashboard') loadDashboardStats();
+    if (currentView === 'orders') loadAllOrders();
   }, [currentView]);
 
   const loadDashboardStats = async () => {
@@ -100,6 +104,32 @@ const AdminDashboard = () => {
         totalRevenue: 0,
         ordersByUser: []
       });
+    }
+  };
+
+  // Load all orders for the Orders view
+  const loadAllOrders = async () => {
+    try {
+      setOrdersLoading(true);
+      const orders = await OrderApi.getAll();
+      setOrdersList(orders);
+    } catch (e) {
+      setOrdersList([]);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  // Update order status from the Orders view
+  const setOrderStatus = async (orderNumber, status) => {
+    try {
+      setUpdatingOrderId(orderNumber);
+      await OrderApi.updateOrderStatus(orderNumber, status);
+      await loadAllOrders();
+    } catch (e) {
+      alert('Failed to update order: ' + (e?.message || 'unknown error'));
+    } finally {
+      setUpdatingOrderId(null);
     }
   };
 
@@ -264,9 +294,11 @@ const renderOrdersView = () => (
       <h2>All Orders</h2>
       <p>View and manage all orders in the system</p>
     </div>
-    
+
     <div className="orders-table-container">
-      {stats.ordersByUser.length > 0 ? (
+      {ordersLoading ? (
+        <div className="loading-container"><div className="loading-spinner" /><p className="loading-text">Loading orders...</p></div>
+      ) : ordersList.length > 0 ? (
         <div className="orders-table">
           <div className="table-header">
             <div>Order #</div>
@@ -274,16 +306,24 @@ const renderOrdersView = () => (
             <div>Date</div>
             <div>Status</div>
             <div>Total Amount</div>
+            <div>Actions</div>
           </div>
-          {stats.ordersByUser.map((userOrder, index) => (
-            <div key={userOrder.storeId} className="table-row">
-              <div className="order-number">#{index + 1}</div>
-              <div className="store-name">{userOrder.storeName}</div>
-              <div className="order-date">-</div>
+          {ordersList.map((order) => (
+            <div key={order.orderNumber} className="table-row">
+              <div className="order-number">{order.orderNumber}</div>
+              <div className="store-name">{order.retailStore?.storeName || 'Unknown Store'}</div>
+              <div className="order-date">{order.orderDate || '-'}</div>
               <div className="order-status">
-                <span className="status-badge">Active</span>
+                <span className="status-badge">{order.orderStatus}</span>
               </div>
-              <div className="order-amount">R{userOrder.totalAmount.toFixed(2)}</div>
+              <div className="order-amount">R{(order.invoiceAmount || order.invoice?.totalAmount || 0).toFixed(2)}</div>
+              <div className="order-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {/* <button className="btn btn-primary" disabled={updatingOrderId===order.orderNumber || order.orderStatus==='CONFIRMED' || order.orderStatus==='CANCELLED'} onClick={() => setOrderStatus(order.orderNumber, 'CONFIRMED')}>Confirm</button> */} 
+                <button className="btn" disabled={updatingOrderId===order.orderNumber || order.orderStatus==='CANCELLED'} onClick={() => setOrderStatus(order.orderNumber, 'PROCESSING')}>Processing</button>
+                <button className="btn" disabled={updatingOrderId===order.orderNumber || order.orderStatus==='CANCELLED'} onClick={() => setOrderStatus(order.orderNumber, 'SHIPPED')}>Shipped</button>
+                <button className="btn" disabled={updatingOrderId===order.orderNumber || order.orderStatus==='CANCELLED'} onClick={() => setOrderStatus(order.orderNumber, 'DELIVERED')}>Delivered</button>
+                <button className="btn btn-danger" disabled={updatingOrderId===order.orderNumber || order.orderStatus==='CANCELLED'} onClick={() => setOrderStatus(order.orderNumber, 'CANCELLED')}>{updatingOrderId===order.orderNumber ? 'Updating...' : 'Cancel'}</button>
+              </div>
             </div>
           ))}
         </div>

@@ -26,6 +26,21 @@
  * - https://www.baeldung.com/rest-api-error-handling-best-practices
  */
 import API_CONFIG from './config';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+async function getAuthHeader() {
+  try {
+    // Try React Native AsyncStorage (mobile)
+    const token = await AsyncStorage.getItem('jwt_token');
+    if (token) return { 'Authorization': `Bearer ${token}` };
+  } catch (_) {}
+  try {
+    // Fallback to browser localStorage (web during dev)
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('jwt_token') : null;
+    if (token) return { 'Authorization': `Bearer ${token}` };
+  } catch (_) {}
+  return {};
+}
 import { Province, getProvinceDisplayName, getProvinceOptions } from './enums';
 
 class RetailStoreApi {
@@ -129,54 +144,22 @@ class RetailStoreApi {
   // Update retail store
   async update(retailStoreData) {
     try {
-      console.log('RetailStoreApi.update called with data:', retailStoreData);
-      
-      // Test connectivity first
-      const isConnected = await this.testConnection();
-      if (!isConnected) {
-        throw new Error('Backend server is not accessible. Please check if the server is running on port 8080.');
-      }
-      
-      // Create a timeout promise
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Request timeout after 30 seconds')), 30000);
-      });
-      
-      // Create the fetch promise
       const url = `${API_CONFIG.BASE_URL}/store/update`;
-      console.log('Making request to:', url);
-      console.log('Request method: PUT');
-      console.log('Request headers:', {
-        'Content-Type': 'application/json',
-      });
-      
-      const fetchPromise = fetch(url, {
+      const auth = await getAuthHeader();
+      const response = await fetch(url, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify(retailStoreData),
       });
-      
-      // Race between fetch and timeout
-      const response = await Promise.race([fetchPromise, timeoutPromise]);
-      
-      console.log('Update response status:', response.status);
-      
+
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Update error response:', errorText);
         throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
       }
       
-      const result = await response.json();
-      console.log('Update successful:', result);
-      return result;
+      return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - update:', error);
-      if (error.message.includes('timeout')) {
-        throw new Error('Request timed out. Please check your internet connection and try again.');
-      }
       throw new Error(`Failed to update retail store: ${error.message}`);
     }
   }
@@ -184,53 +167,22 @@ class RetailStoreApi {
   // Partial update method for updating specific fields only
   async partialUpdate(storeId, updateData) {
     try {
-      console.log('RetailStoreApi.partialUpdate called with storeId:', storeId, 'data:', updateData);
-      
-      // Skip connectivity test - go directly to the update request
-      console.log('Skipping connectivity test, proceeding with partial update...');
-      
-      // Create a timeout promise
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Request timeout after 30 seconds')), 30000);
-      });
-      
-      // Create the fetch promise
       const url = `${API_CONFIG.BASE_URL}/store/update/${storeId}`;
-      console.log('Making partial update request to:', url);
-      console.log('Request method: PATCH (using partial update endpoint)');
-      console.log('Request headers:', {
-        'Content-Type': 'application/json',
-      });
-      
-      const fetchPromise = fetch(url, {
+      const auth = await getAuthHeader();
+      const response = await fetch(url, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify(updateData),
       });
-      
-      // Race between fetch and timeout
-      const response = await Promise.race([fetchPromise, timeoutPromise]);
-      
-      console.log('Partial update response status:', response.status);
-      console.log('Partial update response headers:', response.headers);
-      
+
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Partial update error response:', errorText);
-        console.error('Full response object:', response);
         throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
       }
       
-      const result = await response.json();
-      console.log('Partial update successful:', result);
-      return result;
+      return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - partialUpdate:', error);
-      if (error.message.includes('timeout')) {
-        throw new Error('Request timed out. Please check your internet connection and try again.');
-      }
       throw new Error(`Failed to partially update retail store: ${error.message}`);
     }
   }

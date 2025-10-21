@@ -1,23 +1,23 @@
 import API_CONFIG from './config';
+import JwtAuthService from './JwtAuthService';
 
 class RetailStoreApi {
-
 
   // Update retail store
   async update(retailStoreData) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/update`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/store/update`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(retailStoreData),
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - update:', error);
@@ -28,25 +28,21 @@ class RetailStoreApi {
   // Partial update retail store (with authentication)
   async partialUpdate(storeId, updateData) {
     try {
-      // Get JWT token from localStorage
-      const token = localStorage.getItem('token');
-      
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/update/${storeId}`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/store/update/${storeId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : '',
         },
         body: JSON.stringify(updateData),
       });
-      
+
       if (!response.ok) {
         if (response.status === 401) {
           throw new Error('Authentication required. Please login again.');
         }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - partialUpdate:', error);
@@ -54,27 +50,23 @@ class RetailStoreApi {
     }
   }
 
-
   // Get retail store by ID (with authentication)
   async read(storeId) {
     try {
-      // Get JWT token from localStorage
-      const token = localStorage.getItem('token');
-      
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/read/${storeId}`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/store/read/${storeId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : '',
         },
       });
-      
+
       if (!response.ok) {
         if (response.status === 401) {
           throw new Error('Authentication required. Please login again.');
         }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
+
       return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - read:', error);
@@ -106,19 +98,18 @@ class RetailStoreApi {
         },
         body: JSON.stringify(retailStoreData),
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('RetailStore API Error - register:', error);
       throw new Error('Failed to register retail store');
     }
   }
-
 
   // Get provinces
   async getProvinces() {
@@ -134,18 +125,13 @@ class RetailStoreApi {
     }
   }
 
-
-
-
   // Block retail store account
   async blockRetailStore(storeId) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/block/${storeId}`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/store/block/${storeId}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
       });
+
       if (!response.ok) {
         const errorText = await response.text();
         throw new Error(errorText || `HTTP error! status: ${response.status}`);
@@ -160,12 +146,10 @@ class RetailStoreApi {
   // Unblock retail store account
   async unblockRetailStore(storeId) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/store/unblock/${storeId}`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/store/unblock/${storeId}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
       });
+
       if (!response.ok) {
         const errorText = await response.text();
         throw new Error(errorText || `HTTP error! status: ${response.status}`);

@@ -45,8 +45,11 @@ import { Minus, Plus, Trash2, ShoppingBag, CreditCard, FileText, Check, AlertCir
 import { useCart } from '@/context/CartContext';
 import { RetailStoreApi, OrderApi, InvoiceApi, DeliveryApi } from '../../../services';
 import { router } from 'expo-router';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function CartScreen() {
+  const { theme, colors } = useTheme();
+
   const { 
     cartItems, 
     updateQuantity, 
@@ -208,12 +211,12 @@ export default function CartScreen() {
 
   if (cartItems.length === 0) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
         <View style={styles.emptyCart}>
-          <ShoppingBag size={64} color="#D1D5DB" />
-          <Text style={styles.emptyCartTitle}>Your cart is empty</Text>
-          <Text style={styles.emptyCartSubtitle}>Add some premium Ezelina candles to get started</Text>
+          <ShoppingBag size={64} color={colors.mutedText} />
+          <Text style={[styles.emptyCartTitle, { color: colors.text }]}>Your cart is empty</Text>
+          <Text style={[styles.emptyCartSubtitle, { color: colors.mutedText }]}>Add some premium Ezelina candles to get started</Text>
         </View>
       </SafeAreaView>
     );
@@ -225,12 +228,12 @@ export default function CartScreen() {
 
   return (
     <>
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
       
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Ezelina Candle Cart</Text>
-        <Text style={styles.itemCount}>{cartItems.length} items</Text>
+      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Ezelina Candle Cart</Text>
+        <Text style={[styles.itemCount, { color: colors.mutedText }]}>{cartItems.length} items</Text>
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -240,39 +243,39 @@ export default function CartScreen() {
 
         {/* Store Information */}
         {store && (
-          <View style={styles.storeInfo}>
-            <Text style={styles.storeInfoTitle}>Store Information</Text>
-            <Text style={styles.storeName}>{store.storeName}</Text>
-            <Text style={styles.storeNumber}>Store #: {store.storeNumber}</Text>
+          <View style={[styles.storeInfo, { backgroundColor: colors.card, borderLeftColor: colors.primary }]}>
+            <Text style={[styles.storeInfoTitle, { color: colors.mutedText }]}>Store Information</Text>
+            <Text style={[styles.storeName, { color: colors.text }]}>{store.storeName}</Text>
+            <Text style={[styles.storeNumber, { color: colors.mutedText }]}>Store #: {store.storeNumber}</Text>
           </View>
         )}
 
 
         {/* Order Summary */}
-        <View style={styles.orderSummary}>
-          <Text style={styles.summaryTitle}>Order Summary</Text>
+        <View style={[styles.orderSummary, { backgroundColor: colors.card }]}>
+          <Text style={[styles.summaryTitle, { color: colors.text }]}>Order Summary</Text>
           
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Subtotal</Text>
-            <Text style={styles.summaryValue}>R{subtotal.toFixed(2)}</Text>
+            <Text style={[styles.summaryLabel, { color: colors.mutedText }]}>Subtotal</Text>
+            <Text style={[styles.summaryValue, { color: colors.text }]}>R{subtotal.toFixed(2)}</Text>
           </View>
           
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Shipping</Text>
-            <Text style={[styles.summaryValue, shipping === 0 && styles.freeShipping]}>
+            <Text style={[styles.summaryLabel, { color: colors.mutedText }]}>Shipping</Text>
+            <Text style={[styles.summaryValue, { color: colors.text }, shipping === 0 && styles.freeShipping]}>
               {shipping === 0 ? 'FREE' : `R${shipping.toFixed(2)}`}
             </Text>
           </View>
           
-          <View style={styles.summaryDivider} />
+          <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
           
           <View style={styles.summaryRow}>
-            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={[styles.totalLabel, { color: colors.text }]}>Total</Text>
             <Text style={styles.totalValue}>R{total.toFixed(2)}</Text>
           </View>
           
           {subtotal < 50 && (
-            <Text style={styles.freeShippingNote}>
+            <Text style={[styles.freeShippingNote, { color: colors.mutedText }]}>
               Add R{(50 - subtotal).toFixed(2)} more for free shipping
             </Text>
           )}
@@ -280,7 +283,7 @@ export default function CartScreen() {
       </ScrollView>
 
       {/* Checkout Button */}
-      <View style={styles.checkoutContainer}>
+      <View style={[styles.checkoutContainer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
         <TouchableOpacity 
           style={styles.checkoutButton}
           onPress={() => {
@@ -306,28 +309,28 @@ export default function CartScreen() {
       animationType="slide"
       presentationStyle="pageSheet"
     >
-      <SafeAreaView style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <Text style={styles.modalTitle}>Confirm Order</Text>
+      <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+        <View style={[styles.modalHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+          <Text style={[styles.modalTitle, { color: colors.text }]}>Confirm Order</Text>
           <TouchableOpacity onPress={() => setShowCheckout(false)}>
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={[styles.cancelText, { color: colors.primary }]}>Cancel</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView style={styles.modalContent}>
           {/* Store Information */}
           {store && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Store Details</Text>
+            <View style={[styles.section, { backgroundColor: colors.card }]}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Store Details</Text>
               <View style={styles.storeDetails}>
-                <Text style={styles.storeDetailName}>{store.storeName}</Text>
-                <Text style={styles.storeDetailNumber}>Store #: {store.storeNumber}</Text>
+                <Text style={[styles.storeDetailName, { color: colors.text }]}>{store.storeName}</Text>
+                <Text style={[styles.storeDetailNumber, { color: colors.mutedText }]}>Store #: {store.storeNumber}</Text>
                 {store.contactDetails && (
                   <>
-                    <Text style={styles.storeDetailAddress}>
+                    <Text style={[styles.storeDetailAddress, { color: colors.mutedText }]}>
                       {store.contactDetails.street}, {store.contactDetails.city}
                     </Text>
-                    <Text style={styles.storeDetailContact}>
+                    <Text style={[styles.storeDetailContact, { color: colors.mutedText }]}>
                       {store.contactDetails.email} • {store.contactDetails.phoneNumber}
                     </Text>
                   </>
@@ -337,45 +340,45 @@ export default function CartScreen() {
           )}
 
           {/* Order Summary */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Order Summary</Text>
+          <View style={[styles.section, { backgroundColor: colors.card }]}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Summary</Text>
             {cartItems.map(item => (
               <View key={item.productNumber} style={styles.orderSummaryItem}>
-                <Text style={styles.itemSummaryName}>{item.name}</Text>
-                <Text style={styles.itemSummaryDetails}>
+                <Text style={[styles.itemSummaryName, { color: colors.text }]}>{item.name}</Text>
+                <Text style={[styles.itemSummaryDetails, { color: colors.mutedText }]}>
                   {item.quantity}x R{item.price} = R{(item.quantity * item.price).toFixed(2)}
                 </Text>
               </View>
             ))}
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Total Amount</Text>
+              <Text style={[styles.totalLabel, { color: colors.text }]}>Total Amount</Text>
               <Text style={styles.totalAmount}>R{total.toFixed(2)}</Text>
             </View>
           </View>
 
 
           {/* Order Processing Info */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>What Happens Next?</Text>
+          <View style={[styles.section, { backgroundColor: colors.card }]}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>What Happens Next?</Text>
             <View style={styles.processInfo}>
               <View style={styles.processStep}>
-                <View style={styles.stepNumber}>1</View>
-                <Text style={styles.stepText}>Order will be processed and confirmed</Text>
+                <View style={styles.stepNumber}><Text style={{ color: '#FFFFFF', fontWeight: 'bold' }}>1</Text></View>
+                <Text style={[styles.stepText, { color: colors.mutedText }]}>Order will be processed and confirmed</Text>
               </View>
               <View style={styles.processStep}>
-                <View style={styles.stepNumber}>2</View>
-                <Text style={styles.stepText}>Invoice will be generated automatically</Text>
+                <View style={styles.stepNumber}><Text style={{ color: '#FFFFFF', fontWeight: 'bold' }}>2</Text></View>
+                <Text style={[styles.stepText, { color: colors.mutedText }]}>Invoice will be generated automatically</Text>
               </View>
               <View style={styles.processStep}>
-                <View style={styles.stepNumber}>3</View>
-                <Text style={styles.stepText}>Delivery will be arranged</Text>
+                <View style={styles.stepNumber}><Text style={{ color: '#FFFFFF', fontWeight: 'bold' }}>3</Text></View>
+                <Text style={[styles.stepText, { color: colors.mutedText }]}>Delivery will be arranged</Text>
               </View>
             </View>
           </View>
         </ScrollView>
 
         {/* Confirm Button */}
-        <View style={styles.modalFooter}>
+        <View style={[styles.modalFooter, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
           <TouchableOpacity
             style={[styles.confirmButton, (orderLoading || !store) && styles.disabledButton]}
             onPress={handleConfirmOrder}
@@ -394,7 +397,7 @@ export default function CartScreen() {
           </TouchableOpacity>
           
           {!store && (
-            <View style={styles.warningContainer}>
+            <View style={[styles.warningContainer, { backgroundColor: theme === 'dark' ? '#1f2937' : '#FEF3C7' }]}>
               <AlertCircle size={16} color="#F59E0B" />
               <Text style={styles.warningText}>
                 Please complete your store registration first

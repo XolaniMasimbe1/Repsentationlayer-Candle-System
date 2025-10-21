@@ -42,9 +42,12 @@ import { User, Store, Phone, Mail, LogOut, Edit, Save, RefreshCw } from 'lucide-
 import { useCart } from '../../context/CartContext';
 import { RetailStoreApi, AdminApi } from '../../../services';
 import { router } from 'expo-router';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function ProfileScreen() {
   const { user, store, setUser, setStoreInfo, logout } = useCart();
+  const { theme, setTheme, setFollowSystem, isDark } = useTheme();
+
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -450,11 +453,40 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.container, { backgroundColor: useTheme().colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={useTheme().colors.background} />
       
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Ezelina Candle Profile</Text>
+      {/* Appearance Controls */}
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
+        <Text style={{ fontSize: 16, fontWeight: '700', color: '#374151', marginBottom: 8 }}>Appearance</Text>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <TouchableOpacity
+            onPress={() => { setFollowSystem(false); setTheme('light'); }}
+            style={{
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              borderRadius: 10,
+              backgroundColor: theme === 'light' ? '#F59E0B' : '#F3F4F6'
+            }}
+          >
+            <Text style={{ color: theme === 'light' ? '#FFFFFF' : '#111827', fontWeight: '600' }}>Light</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => { setFollowSystem(false); setTheme('dark'); }}
+            style={{
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              borderRadius: 10,
+              backgroundColor: theme === 'dark' ? '#F59E0B' : '#F3F4F6'
+            }}
+          >
+            <Text style={{ color: theme === 'dark' ? '#FFFFFF' : '#111827', fontWeight: '600' }}>Dark</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={[styles.header, { backgroundColor: useTheme().colors.card, borderBottomColor: useTheme().colors.border }]}>
+        <Text style={[styles.headerTitle, { color: useTheme().colors.text }]}>Ezelina Candle Profile</Text>
         <View style={styles.headerButtons}>
           {!isEditing && (
             <TouchableOpacity
@@ -483,11 +515,11 @@ export default function ProfileScreen() {
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
-        <View style={styles.profileHeader}>
+        <View style={[styles.profileHeader, { backgroundColor: useTheme().colors.card }]}>
           <View style={styles.avatar}>
             <User size={32} color="#FFFFFF" />
           </View>
-          <Text style={styles.username}>{userInfo.storeName || 'Store Owner'}</Text>
+          <Text style={[styles.username, { color: useTheme().colors.text }]}>{userInfo.storeName || 'Store Owner'}</Text>
           <View style={styles.userTypeContainer}>
             <Text style={[styles.userType, styles.storeUserType]}>
               Store Owner
@@ -496,13 +528,13 @@ export default function ProfileScreen() {
         </View>
 
         {/* Store Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Store Information</Text>
+        <View style={[styles.section, { backgroundColor: useTheme().colors.card }] }>
+          <Text style={[styles.sectionTitle, { color: useTheme().colors.text }]}>Store Information</Text>
           
-          <View style={styles.inputContainer}>
+          <View style={[styles.inputContainer, { borderColor: useTheme().colors.border }] }>
             <Store size={20} color="#6B7280" />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: useTheme().colors.text }]}
               value={userInfo.storeName}
               onChangeText={(text) => setUserInfo({...userInfo, storeName: text})}
               editable={isEditing}
@@ -525,13 +557,13 @@ export default function ProfileScreen() {
         </View>
 
         {/* Address Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Store Address</Text>
+        <View style={[styles.section, { backgroundColor: useTheme().colors.card }] }>
+          <Text style={[styles.sectionTitle, { color: useTheme().colors.text }]}>Store Address</Text>
           
           <View style={styles.inputContainer}>
             <Text style={styles.addressLabel}>Street Number</Text>
             <TextInput
-              style={[styles.input, styles.addressInput]}
+              style={[styles.input, styles.addressInput, { color: useTheme().colors.text }]}
               value={userInfo.streetNumber}
               onChangeText={(text) => setUserInfo({...userInfo, streetNumber: text})}
               editable={isEditing}
@@ -608,8 +640,8 @@ export default function ProfileScreen() {
         </View>
 
         {/* Contact Person Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Contact Person Details</Text>
+        <View style={[styles.section, { backgroundColor: useTheme().colors.card }] }>
+          <Text style={[styles.sectionTitle, { color: useTheme().colors.text }]}>Contact Person Details</Text>
           
 
           <View style={styles.inputContainer}>

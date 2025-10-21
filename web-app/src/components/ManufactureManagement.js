@@ -82,7 +82,9 @@ const ManufactureManagement = () => {
   const handleDeleteManufacturer = async (manufacturerNumber) => {
     if (window.confirm('Are you sure you want to delete this manufacturer? This action cannot be undone.')) {
       try {
-        alert('Delete functionality would be implemented based on your backend requirements');
+        await ManufactureApi.delete(manufacturerNumber);
+        setManufacturers(prev => prev.filter(m => m.manufacturerNumber !== manufacturerNumber));
+        alert('Manufacturer deleted successfully');
       } catch (error) {
         alert(`Failed to delete manufacturer: ${error.message}`);
       }

@@ -42,8 +42,10 @@ import {
 import { Package, Truck, CreditCard, FileText, Clock, CheckCircle, XCircle, AlertCircle, MapPin, Eye } from 'lucide-react-native';
 import { useCart } from '@/context/CartContext';
 import { OrderApi } from '../../../services';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function OrdersScreen() {
+  const { theme, colors } = useTheme();
   const { 
     orders, 
     loading, 
@@ -52,10 +54,9 @@ export default function OrdersScreen() {
     setStoreInfo,
     getOrderStatusColor,
     getOrderStatusText,
-    user
+    user,
+    updateOrderStatus
   } = useCart();
-
-
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,7 +78,38 @@ export default function OrdersScreen() {
     }
   };
 
+  const isCancellable = (status) => {
+    const s = (status || '').toLowerCase();
+    return s === 'pending' || s === 'processing' || s === 'confirmed';
+  };
 
+  const handleCancelOrder = (orderNumber, currentStatus) => {
+    if (!isCancellable(currentStatus)) {
+      Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
+      return;
+    }
+
+    Alert.alert(
+      'Cancel order',
+      `Are you sure you want to cancel order #${orderNumber}?`,
+      [
+        { text: 'No' },
+        { 
+          text: 'Yes, cancel', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await updateOrderStatus(orderNumber, 'CANCELLED');
+              await loadOrders();
+              Alert.alert('Order cancelled', `Order #${orderNumber} has been cancelled.`);
+            } catch (e) {
+              Alert.alert('Error', e?.message || 'Failed to cancel order');
+            }
+          }
+        }
+      ]
+    );
+  };
 
   const getStatusIcon = (status) => {
     switch (status?.toLowerCase()) {
@@ -96,8 +128,6 @@ export default function OrdersScreen() {
     }
   };
 
-
-
   const renderOrderCard = (order) => {
     // Ensure we have order items - if not, try to get them from the order
     let orderItems = order.orderItems || [];
@@ -108,17 +138,17 @@ export default function OrdersScreen() {
     return (
       <TouchableOpacity
         key={order.orderNumber}
-        style={styles.orderCard}
+        style={[styles.orderCard, { backgroundColor: colors.card }]}
         onPress={() => setSelectedOrder(selectedOrder === order.orderNumber ? null : order.orderNumber)}
       >
         <View style={styles.orderHeader}>
           <View style={styles.orderInfo}>
-            <Text style={styles.orderNumber}>Order #{order.orderNumber}</Text>
-            <Text style={styles.orderDate}>
+            <Text style={[styles.orderNumber, { color: colors.text }]}>Order #{order.orderNumber}</Text>
+            <Text style={[styles.orderDate, { color: colors.mutedText }]}>
               {new Date(order.orderDate || Date.now()).toLocaleDateString()}
             </Text>
           </View>
-          <View style={styles.statusContainer}>
+          <View style={[styles.statusContainer, { backgroundColor: theme === 'dark' ? '#1f2937' : '#F3F4F6' }]}>
             {getStatusIcon(order.orderStatus)}
             <Text style={[
               styles.statusText, 
@@ -133,7 +163,7 @@ export default function OrdersScreen() {
           <Text style={styles.totalAmount}>
             R{order.invoice?.totalAmount?.toFixed(2) || '0.00'}
           </Text>
-        <Text style={styles.itemCount}>
+        <Text style={[styles.itemCount, { color: colors.mutedText }]}>
           {orderItems.length} product{orderItems.length !== 1 ? 's' : ''} in this order
         </Text>
         </View>
@@ -144,14 +174,14 @@ export default function OrdersScreen() {
           
           {/* Order Summary */}
           <View style={styles.orderSummarySection}>
-            <Text style={styles.orderSummaryTitle}>Order Summary</Text>
-            <Text style={styles.orderSummaryText}>
+            <Text style={[styles.orderSummaryTitle, { color: colors.text }]}>Order Summary</Text>
+            <Text style={[styles.orderSummaryText, { color: colors.mutedText }]}>
               This order contains {orderItems.length} product{orderItems.length !== 1 ? 's' : ''}:
             </Text>
           </View>
           
           {/* Order Items */}
-          <Text style={styles.detailsTitle}>
+          <Text style={[styles.detailsTitle, { color: colors.text }]}>
             Products in this Order ({orderItems.length})
           </Text>
           {orderItems.length > 0 ? (
@@ -171,37 +201,37 @@ export default function OrdersScreen() {
                   )}
                   
                   <View style={styles.itemInfo}>
-                    <Text style={styles.itemName}>
+                    <Text style={[styles.itemName, { color: colors.text }]}>
                       {item.product?.name || 'Product'}
                     </Text>
-                    <Text style={styles.itemVariant}>
+                    <Text style={[styles.itemVariant, { color: colors.mutedText }]}>
                       {item.product?.scent} • {item.product?.color} • {item.product?.size}
                     </Text>
                   </View>
                   <View style={styles.itemPricing}>
-                    <Text style={styles.itemQuantityPrice}>
+                    <Text style={[styles.itemQuantityPrice, { color: colors.mutedText }]}>
                       {item.quantity}x R{item.unitPrice || item.product?.price || '0.00'}
                     </Text>
-                    <Text style={styles.itemTotal}>
+                    <Text style={[styles.itemTotal, { color: colors.text }]}>
                       R{((item.quantity || 1) * (item.unitPrice || item.product?.price || 0)).toFixed(2)}
                     </Text>
                   </View>
                 </View>
             ))
           ) : (
-            <Text style={styles.noItemsText}>No products found in this order</Text>
+            <Text style={[styles.noItemsText, { color: colors.mutedText }]}>No products found in this order</Text>
           )}
 
           {/* Order Details */}
           <View style={styles.orderInfoSection}>
-            <Text style={styles.sectionTitle}>Order Information</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Information</Text>
             
             {/* Delivery Info */}
             {order.delivery && (
               <View style={styles.infoRow}>
                 <MapPin size={16} color="#6B7280" />
-                <Text style={styles.infoLabel}>Delivery Status:</Text>
-                <Text style={styles.infoValue}>{order.delivery.status}</Text>
+                <Text style={[styles.infoLabel, { color: colors.mutedText }]}>Delivery Status:</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{order.delivery.status}</Text>
               </View>
             )}
 
@@ -210,8 +240,8 @@ export default function OrdersScreen() {
               <View style={styles.paymentSection}>
                 <View style={styles.infoRow}>
                   <CreditCard size={16} color="#6B7280" />
-                  <Text style={styles.infoLabel}>Payment:</Text>
-                  <Text style={styles.infoValue}>
+                  <Text style={[styles.infoLabel, { color: colors.mutedText }]}>Payment:</Text>
+                  <Text style={[styles.infoValue, { color: colors.text }]}>
                     R{order.payment.totalAmount?.toFixed(2)} - {order.payment.paymentMethod?.type || 'N/A'}
                   </Text>
                 </View>
@@ -219,32 +249,32 @@ export default function OrdersScreen() {
                 {/* Card Details for Credit Card Payments */}
                 {order.payment.paymentMethod?.type === 'CREDIT_CARD' && order.payment.cardNumber && (
                   <View style={styles.cardDetailsContainer}>
-                    <Text style={styles.cardDetailsTitle}>Card Details</Text>
+                    <Text style={[styles.cardDetailsTitle, { color: colors.text }]}>Card Details</Text>
                     
                     <View style={styles.cardDetailRow}>
-                      <Text style={styles.cardDetailLabel}>Card Number:</Text>
-                      <Text style={styles.cardDetailValue}>
+                      <Text style={[styles.cardDetailLabel, { color: colors.mutedText }]}>Card Number:</Text>
+                      <Text style={[styles.cardDetailValue, { color: colors.text }]}>
                         **** **** **** {order.payment.cardNumber?.slice(-4) || '****'}
                       </Text>
                     </View>
                     
                     <View style={styles.cardDetailRow}>
-                      <Text style={styles.cardDetailLabel}>Cardholder Name:</Text>
-                      <Text style={styles.cardDetailValue}>
+                      <Text style={[styles.cardDetailLabel, { color: colors.mutedText }]}>Cardholder Name:</Text>
+                      <Text style={[styles.cardDetailValue, { color: colors.text }]}>
                         {order.payment.nameOnCard || 'N/A'}
                       </Text>
                     </View>
                     
                     <View style={styles.cardDetailRow}>
-                      <Text style={styles.cardDetailLabel}>Expiry Date:</Text>
-                      <Text style={styles.cardDetailValue}>
+                      <Text style={[styles.cardDetailLabel, { color: colors.mutedText }]}>Expiry Date:</Text>
+                      <Text style={[styles.cardDetailValue, { color: colors.text }]}>
                         {order.payment.expiryDate || 'N/A'}
                       </Text>
                     </View>
                     
                     <View style={styles.cardDetailRow}>
-                      <Text style={styles.cardDetailLabel}>Bank:</Text>
-                      <Text style={styles.cardDetailValue}>
+                      <Text style={[styles.cardDetailLabel, { color: colors.mutedText }]}>Bank:</Text>
+                      <Text style={[styles.cardDetailValue, { color: colors.text }]}>
                         {order.payment.bank || 'N/A'}
                       </Text>
                     </View>
@@ -265,9 +295,9 @@ export default function OrdersScreen() {
 
 
 
-          {/* Action Buttons */}
+          
           <View style={styles.actionButtons}>
-            <TouchableOpacity style={styles.actionButton}>
+           {/*  <TouchableOpacity style={styles.actionButton}>
               <Eye size={16} color="#6B7280" />
               <Text style={styles.actionButtonText}>View Details</Text>
             </TouchableOpacity>
@@ -275,7 +305,17 @@ export default function OrdersScreen() {
             <TouchableOpacity style={styles.actionButton}>
               <MapPin size={16} color="#6B7280" />
               <Text style={styles.actionButtonText}>Track Order</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>*/}
+
+            {isCancellable(order.orderStatus) && (
+              <TouchableOpacity 
+                style={styles.actionButton}
+                onPress={() => handleCancelOrder(order.orderNumber, order.orderStatus)}
+              >
+                <XCircle size={16} color="#EF4444" />
+                <Text style={[styles.actionButtonText, { color: '#EF4444' }]}>Cancel</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       )}
@@ -285,12 +325,12 @@ export default function OrdersScreen() {
 
   if (!store) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
         <View style={styles.noStoreContainer}>
-          <Package size={64} color="#D1D5DB" />
-          <Text style={styles.noStoreTitle}>Store Information Required</Text>
-          <Text style={styles.noStoreSubtitle}>
+          <Package size={64} color={colors.mutedText} />
+          <Text style={[styles.noStoreTitle, { color: colors.text }]}>Store Information Required</Text>
+          <Text style={[styles.noStoreSubtitle, { color: colors.mutedText }] }>
             Please complete your store registration to view orders
           </Text>
         </View>
@@ -299,14 +339,14 @@ export default function OrdersScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
       
      
       
-      <View style={styles.header}>
-        <Text style={styles.title}>Ezelina Candle Orders</Text>
-        <Text style={styles.subtitle}>Track your premium candle orders</Text>
+      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Ezelina Candle Orders</Text>
+        <Text style={[styles.subtitle, { color: colors.mutedText }]}>Track your premium candle orders</Text>
         
       </View>
 
@@ -321,15 +361,15 @@ export default function OrdersScreen() {
           {loading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#F59E0B" />
-              <Text style={styles.loadingText}>Loading orders...</Text>
+              <Text style={[styles.loadingText, { color: colors.mutedText }]}>Loading orders...</Text>
             </View>
           ) : orders.length > 0 ? (
             orders.map(renderOrderCard)
           ) : (
             <View style={styles.noOrdersContainer}>
-              <Package size={64} color="#D1D5DB" />
-              <Text style={styles.noOrdersTitle}>No orders yet</Text>
-              <Text style={styles.noOrdersSubtitle}>
+              <Package size={64} color={colors.mutedText} />
+              <Text style={[styles.noOrdersTitle, { color: colors.text }]}>No orders yet</Text>
+              <Text style={[styles.noOrdersSubtitle, { color: colors.mutedText }] }>
                 Start shopping for premium Ezelina candles to see your orders here
               </Text>
             </View>

@@ -18,7 +18,7 @@ import {
   CheckCircle,
   Shield
 } from 'lucide-react';
-import { RetailStoreApi } from '../services';
+import { RetailStoreApi, AdminApi } from '../services';
 
 const RetailStoreManagement = () => {
   const [retailStores, setRetailStores] = useState([]);
@@ -122,7 +122,7 @@ const RetailStoreManagement = () => {
   const handleBlockStore = async (storeId) => {
     if (window.confirm('Are you sure you want to block this retail store account?')) {
       try {
-        const updatedStore = await RetailStoreApi.blockRetailStore(storeId);
+        const updatedStore = await AdminApi.blockRetailStore(storeId);
         setRetailStores(prev => prev.map(s => s.storeId === storeId ? updatedStore : s));
         alert('Retail store account blocked successfully');
       } catch (error) {
@@ -134,7 +134,7 @@ const RetailStoreManagement = () => {
   const handleUnblockStore = async (storeId) => {
     if (window.confirm('Are you sure you want to unblock this retail store account?')) {
       try {
-        const updatedStore = await RetailStoreApi.unblockRetailStore(storeId);
+        const updatedStore = await AdminApi.unblockRetailStore(storeId);
         setRetailStores(prev => prev.map(s => s.storeId === storeId ? updatedStore : s));
         alert('Retail store account unblocked successfully');
       } catch (error) {

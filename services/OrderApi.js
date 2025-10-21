@@ -316,10 +316,16 @@ class OrderApi {
       
       const invoice = await InvoiceApi.create(invoiceData);
 
+      // Ensure retailStore is a managed entity reference by sending ONLY the ID
+      const storeId = orderData?.retailStore?.storeId || orderData?.retailStore?.id;
+      if (!storeId) {
+        throw new Error('Missing storeId for order retailStore');
+      }
+
       // Create order with all related entities (matches backend Order entity structure)
       const completeOrderData = {
         orderStatus: 'Pending',
-        retailStore: orderData.retailStore,
+        retailStore: { storeId },
         orderItems: orderData.orderItems,
         delivery: delivery,
         invoice: invoice

@@ -170,10 +170,10 @@ class AdminApi {
     }
   }
 
-  // Block retail store
+  // Block retail store (admin action) - uses store controller endpoint
   async blockRetailStore(storeId) {
     try {
-      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/stores/${storeId}/block`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/store/block/${storeId}`, {
         method: 'POST',
       });
       
@@ -188,10 +188,10 @@ class AdminApi {
     }
   }
 
-  // Unblock retail store
+  // Unblock retail store (admin action) - uses store controller endpoint
   async unblockRetailStore(storeId) {
     try {
-      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/stores/${storeId}/unblock`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/store/unblock/${storeId}`, {
         method: 'POST',
       });
       
@@ -203,6 +203,55 @@ class AdminApi {
     } catch (error) {
       console.error('Admin API Error - unblockRetailStore:', error);
       throw new Error('Failed to unblock retail store');
+    }
+  }
+
+  // Block admin account
+  async blockAdmin(adminId) {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/block/${adminId}`, {
+        method: 'POST',
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - blockAdmin:', error);
+      throw new Error('Failed to block admin');
+    }
+  }
+
+  // Unblock admin account
+  async unblockAdmin(adminId) {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/unblock/${adminId}`, {
+        method: 'POST',
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - unblockAdmin:', error);
+      throw new Error('Failed to unblock admin');
+    }
+  }
+
+  // Update admin password
+  async updatePassword(payload) {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/admin/update-password`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Admin API Error - updatePassword:', error);
+      throw new Error('Failed to update password');
     }
   }
 

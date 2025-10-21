@@ -75,7 +75,7 @@ const HomePage = () => {
   };
 
   const handleAddToCart = (product) => {
-    addToCart(product);
+    // ProductCard already performs addToCart; this is only for visual feedback
     setAddedItems(prev => new Set([...prev, product.productNumber]));
     setTimeout(() => {
       setAddedItems(prev => {

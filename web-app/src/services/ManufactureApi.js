@@ -1,21 +1,18 @@
 import API_CONFIG from './config';
+import JwtAuthService from './JwtAuthService';
 
 class ManufactureApi {
   // Create a new manufacture
   async create(manufactureData) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/manufacture/create`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/manufacture/create`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(manufactureData),
       });
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
       return await response.json();
     } catch (error) {
       console.error('Manufacture API Error - create:', error);
@@ -40,11 +37,8 @@ class ManufactureApi {
   // Update manufacture
   async update(manufactureData) {
     try {
-      const response = await fetch(`${API_CONFIG.BASE_URL}/manufacture/update`, {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/manufacture/update`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(manufactureData),
       });
       
@@ -70,6 +64,22 @@ class ManufactureApi {
     } catch (error) {
       console.error('Manufacture API Error - getAll:', error);
       throw new Error('Failed to fetch manufactures');
+    }
+  }
+
+  // Delete manufacture
+  async delete(manufacturerNumber) {
+    try {
+      const response = await JwtAuthService.authenticatedRequest(`${API_CONFIG.BASE_URL}/manufacture/delete/${manufacturerNumber}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return true;
+    } catch (error) {
+      console.error('Manufacture API Error - delete:', error);
+      throw new Error('Failed to delete manufacture');
     }
   }
 }

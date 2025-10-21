@@ -26,6 +26,7 @@
  * - https://www.baeldung.com/rest-api-error-handling-best-practices
  */
 import React, { useState, useEffect } from 'react';
+
 import {
   View,
   Text,
@@ -43,8 +44,11 @@ import { Search, Filter, Star, User, ShoppingCart } from 'lucide-react-native';
 import { useCart } from '@/context/CartContext';
 import { ProductApi } from '../../../services';
 import { router } from 'expo-router';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function HomeScreen() {
+  const { theme, colors } = useTheme();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
@@ -118,22 +122,22 @@ export default function HomeScreen() {
   };
 
   const renderProductCard = (product) => (
-    <View key={product.productNumber} style={styles.productCard}>
+    <View key={product.productNumber} style={[styles.productCard, { backgroundColor: colors.card }]}>
       <Image 
         source={{ uri: product.image }} 
         style={styles.productImage} 
       />
       <View style={styles.productInfo}>
-        <Text style={styles.productName}>{product.name}</Text>
-        <Text style={styles.productDetails}>{product.scent} • {product.color} • {product.size}</Text>
-        <Text style={styles.manufacturerText}>By {product.manufacturerName}</Text>
+        <Text style={[styles.productName, { color: colors.text }]}>{product.name}</Text>
+        <Text style={[styles.productDetails, { color: colors.mutedText }]}>{product.scent} • {product.color} • {product.size}</Text>
+        <Text style={[styles.manufacturerText, { color: colors.mutedText }]}>By {product.manufacturerName}</Text>
         <View style={styles.ratingContainer}>
           <Star size={14} color="#F59E0B" fill="#F59E0B" />
-          <Text style={styles.rating}>4.5</Text>
+          <Text style={[styles.rating, { color: colors.text }]}>4.5</Text>
         </View>
         <View style={styles.priceContainer}>
           <Text style={styles.price}>R{product.price}</Text>
-          <Text style={styles.stock}>{product.stockQuantity} in stock</Text>
+          <Text style={[styles.stock, { color: colors.mutedText }]}>{product.stockQuantity} in stock</Text>
         </View>
         <TouchableOpacity
           style={styles.addToCartButton}
@@ -146,11 +150,11 @@ export default function HomeScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
       
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.card }]}>
         <View style={styles.headerTop}>
           <View style={styles.headerContent}>
             <Image 
@@ -158,8 +162,8 @@ export default function HomeScreen() {
               style={styles.logo}
             />
             <View style={styles.headerText}>
-              <Text style={styles.headerTitle}>Ezelina Candle</Text>
-              <Text style={styles.headerSubtitle}>Illuminating Moments, Crafting Memories</Text>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>Ezelina Candle</Text>
+              <Text style={[styles.headerSubtitle, { color: colors.mutedText }]}>Illuminating Moments, Crafting Memories</Text>
             </View>
           </View>
           <View style={styles.headerActions}>
@@ -173,32 +177,32 @@ export default function HomeScreen() {
         </View>
         {user && (
           <View style={styles.welcomeContainer}>
-            <Text style={styles.welcomeText}>Welcome back, {user.storeName || user.username}!</Text>
+            <Text style={[styles.welcomeText, { color: colors.text }]}>Welcome back, {user.storeName || user.username}!</Text>
           </View>
         )}
       </View>
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>
-        <View style={styles.searchBar}>
+        <View style={[styles.searchBar, { backgroundColor: theme === 'dark' ? '#0f172a' : '#F9FAFB' }]}>
           <Search size={20} color="#6B7280" />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: colors.text }]}
             placeholder="Search candles or scents..."
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.mutedText}
           />
         </View>
-        <TouchableOpacity style={styles.filterButton}>
+        <TouchableOpacity style={[styles.filterButton, { backgroundColor: theme === 'dark' ? '#1f2937' : '#FEF3C7' }]}>
           <Filter size={20} color="#F59E0B" />
         </TouchableOpacity>
       </View>
 
       {/* Featured Banner */}
-      <View style={styles.banner}>
-        <Text style={styles.bannerTitle}>Featured Collection</Text>
-        <Text style={styles.bannerSubtitle}>Discover our most popular scents</Text>
+      <View style={[styles.banner, { backgroundColor: theme === 'dark' ? '#111827' : '#FEF3C7' }]}>
+        <Text style={[styles.bannerTitle, { color: colors.text }]}>Featured Collection</Text>
+        <Text style={[styles.bannerSubtitle, { color: colors.mutedText }]}>Discover our most popular scents</Text>
       </View>
 
       {/* Product Grid */}
@@ -207,12 +211,12 @@ export default function HomeScreen() {
           {loading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#F59E0B" />
-              <Text style={styles.loadingText}>Loading products...</Text>
+              <Text style={[styles.loadingText, { color: colors.mutedText }]}>Loading products...</Text>
             </View>
           ) : filteredProducts.length > 0 ? (
             filteredProducts.map(renderProductCard)
           ) : (
-            <Text style={styles.noProductsText}>No products found</Text>
+            <Text style={[styles.noProductsText, { color: colors.mutedText }]}>No products found</Text>
           )}
         </View>
         <View style={styles.bottomPadding} />

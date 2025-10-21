@@ -10,21 +10,53 @@ const OrdersPage = () => {
   const [loading, setLoading] = useState(true);
   const [modalOrder, setModalOrder] = useState(null);
   const [cancelling, setCancelling] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const [updating, setUpdating] = useState(false);
+  const { isAuthenticated, user } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) loadOrders();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user]);
 
   const loadOrders = async () => {
     try {
       setLoading(true);
-      const ordersData = await OrderApi.getAll();
+      // Determine current store identifier from auth user
+      const currentStoreId = user?.id || user?.storeId || user?.userId;
+      const ordersData = currentStoreId
+        ? await OrderApi.getOrdersByStoreNumber(currentStoreId)
+        : await OrderApi.getAll();
       setOrders(ordersData);
     } catch (error) {
       console.error('Error loading orders:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const updateStatus = async (status) => {
+    if (!modalOrder) return;
+    try {
+      setUpdating(true);
+      await OrderApi.updateOrderStatus(modalOrder.orderNumber, status);
+      await loadOrders();
+      alert(`Order #${modalOrder.orderNumber} set to ${status}`);
+      // Keep modal open so admin can continue actions
+    } catch (error) {
+      console.error('Error updating order status:', error);
+      alert('Failed to update order status. Please try again.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const quickUpdateStatus = async (orderNumber, status) => {
+    try {
+      await OrderApi.updateOrderStatus(orderNumber, status);
+      await loadOrders();
+      alert(`Order #${orderNumber} set to ${status}`);
+    } catch (error) {
+      console.error('Quick update status failed:', error);
+      alert('Failed to update order status.');
     }
   };
 
@@ -149,6 +181,14 @@ const OrdersPage = () => {
                     </div>
 
                     <div style={{ display: 'flex', gap: '10px' }}>
+                    {/*<button
+                        className="btn btn-primary"
+                        onClick={() => quickUpdateStatus(order.orderNumber, 'CONFIRMED')}
+                        disabled={order.orderStatus === 'CONFIRMED' || order.orderStatus === 'CANCELLED'}
+                      >
+                        Confirm
+                      </button>*/ }  
+
                       <button
                         className="btn btn-primary"
                         onClick={() => viewOrder(order)}
