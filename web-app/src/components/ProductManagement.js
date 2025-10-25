@@ -99,18 +99,25 @@ const ProductManagement = () => {
       };
 
       const newProduct = await ProductApi.create(productData);
-      
-      // Upload image if provided
+
+      // Upload image if provided, then refresh that product from API so image shows
       if (formData.imageFile) {
         try {
           await ProductApi.uploadImage(newProduct.productNumber, formData.imageFile);
         } catch (imageError) {
           console.warn('Failed to upload image:', imageError);
-          // Continue without failing the product creation
         }
       }
-      
-      setProducts(prev => [...prev, newProduct]);
+
+      // Fetch enriched product (with image) and update list
+      try {
+        const enriched = await ProductApi.getProductByNumber(newProduct.productNumber);
+        setProducts(prev => [...prev, enriched]);
+      } catch {
+        // Fallback to reloading full list
+        const refreshed = await ProductApi.getAll();
+        setProducts(refreshed);
+      }
       setShowAddModal(false);
       resetForm();
       alert('Product added successfully');
@@ -144,18 +151,24 @@ const ProductManagement = () => {
       };
 
       const result = await ProductApi.update(updatedProduct);
-      
+
       // Upload new image if provided
       if (formData.imageFile) {
         try {
           await ProductApi.uploadImage(result.productNumber, formData.imageFile);
         } catch (imageError) {
           console.warn('Failed to upload image:', imageError);
-          // Continue without failing the product update
         }
       }
-      
-      setProducts(prev => prev.map(p => p.productNumber === editingProduct.productNumber ? result : p));
+
+      // Fetch enriched product and update list so image reflects
+      try {
+        const enriched = await ProductApi.getProductByNumber(result.productNumber);
+        setProducts(prev => prev.map(p => p.productNumber === editingProduct.productNumber ? enriched : p));
+      } catch {
+        const refreshed = await ProductApi.getAll();
+        setProducts(refreshed);
+      }
       setEditingProduct(null);
       setShowAddModal(false);
       resetForm();
@@ -168,8 +181,9 @@ const ProductManagement = () => {
   const handleDeleteProduct = async (productNumber) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       try {
-        // Note: Implement delete functionality based on your backend requirements
-        alert('Delete functionality would be implemented based on your backend requirements');
+        await ProductApi.delete(productNumber);
+        setProducts(prev => prev.filter(p => p.productNumber !== productNumber));
+        alert('Product deleted successfully');
       } catch (error) {
         alert(`Failed to delete product: ${error.message}`);
       }
@@ -435,7 +449,17 @@ const ProductManagement = () => {
                     type="file"
                     accept="image/*"
                     className="form-input"
-                    onChange={(e) => setFormData({...formData, imageFile: e.target.files[0]})}
+                    onChange={(e) => {
+                      const file = e.target.files && e.target.files[0];
+                      if (!file) return;
+                      const maxBytes = 10 * 1024 * 1024; // 10MB
+                      if (file.size > maxBytes) {
+                        alert('Please select an image of 10MB or less.');
+                        e.target.value = '';
+                        return;
+                      }
+                      setFormData({ ...formData, imageFile: file });
+                    }}
                   />
                   {formData.imageFile && (
                     <div className="info-text">

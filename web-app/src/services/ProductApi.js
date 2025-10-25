@@ -33,6 +33,26 @@ class ProductApi {
     return `${API_CONFIG.BASE_URL}/product/image/${productNumber}`;
   }
 
+  // Delete a product by productNumber
+  async delete(productNumber) {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/product/delete/${productNumber}`, {
+        method: 'DELETE',
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `HTTP error! status: ${response.status}`);
+      }
+      return true;
+    } catch (error) {
+      console.error('Product API Error - delete:', error);
+      throw new Error('Failed to delete product');
+    }
+  }
+
   // Get product image as base64 data URL
   async getImageAsBase64(productNumber) {
     try {

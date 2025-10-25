@@ -17,7 +17,7 @@ class AuthService {
    */
   async login(email, password) {
     try {
-      console.log('Attempting JWT login at:', `${API_CONFIG.BASE_URL}/auth/login`);
+      console.log('Attempting JWT login at:', `${API_CONFIG.BASE_URL}/auth/store/login`);
       console.log('Login data:', { email, password: '***' });
       
       const response = await fetch(`${API_CONFIG.BASE_URL}/auth/store/login`, {
@@ -31,20 +31,28 @@ class AuthService {
       console.log('Login response status:', response.status);
       
       if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Login error response:', errorData);
-        const errorMessage = errorData.error || 'Login failed';
-        
-        // Handle specific error messages
-        if (errorMessage.includes('Account is blocked')) {
-          throw new Error('Your account has been blocked. Please contact administrator.');
-        } else if (errorMessage.includes('Invalid password')) {
-          throw new Error('Incorrect password. Please check your password and try again.');
-        } else if (errorMessage.includes('Store not found')) {
-          throw new Error('Store not found. Please check your email address.');
-        } else {
-          throw new Error(errorMessage);
+        let rawText = '';
+        let errorMessage = '';
+        try {
+          rawText = await response.text();
+          try {
+            const errorData = JSON.parse(rawText);
+            errorMessage = errorData.error || errorData.message || '';
+          } catch (_) {
+            errorMessage = rawText;
+          }
+        } catch (_) {}
+
+        console.error('Login error status:', response.status);
+        console.error('Login error raw text:', rawText);
+        console.error('Login error parsed message:', errorMessage || rawText);
+        const msg = (errorMessage || '').toLowerCase();
+
+        // Simple policy: if blocked -> blocked; otherwise generic wrong email/password
+        if (response.status === 403 || msg.includes('blocked')) {
+          throw new Error('Account is blocked. Please contact the administrator.');
         }
+        throw new Error('Wrong email or password');
       }
       
       const result = await response.json();

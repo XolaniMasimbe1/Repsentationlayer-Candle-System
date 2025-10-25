@@ -64,38 +64,18 @@ export default function LoginPage() {
       console.error('Login error:', error);
       console.error('Error message:', error.message);
       
-      // Handle specific error cases with user-friendly messages
-      if (error.message.includes('Your account has been blocked') || 
-          error.message.includes('Account is blocked') || 
-          error.message.includes('blocked') || 
-          error.message.includes('admin blocked')) {
+      // Simplified policy: if blocked -> blocked; otherwise generic wrong email/password
+      const msg = (error && error.message ? error.message : '').toLowerCase();
+      if (msg.includes('account is blocked') || msg.includes('blocked')) {
         Alert.alert(
-          '🚫 Account Blocked', 
-          'Your account is blocked because the admin blocked it. Please contact the administrator for assistance.',
-          [{ text: 'OK', style: 'default' }]
-        );
-      } else if (error.message.includes('Invalid password')) {
-        Alert.alert(
-          '🔒 Wrong Password', 
-          'Incorrect password. Please check your password and try again.',
-          [{ text: 'Try Again', style: 'default' }]
-        );
-      } else if (error.message.includes('Store not found') || error.message.includes('Admin not found')) {
-        Alert.alert(
-          '📧 Wrong Email', 
-          'No account found with this email address. Please check your email address.',
-          [{ text: 'OK', style: 'default' }]
-        );
-      } else if (error.message.includes('Invalid login data')) {
-        Alert.alert(
-          '⚠️ Invalid Data', 
-          'Please check all fields and try again.',
+          'Account Blocked',
+          'Your account is blocked. Please contact the administrator.',
           [{ text: 'OK', style: 'default' }]
         );
       } else {
         Alert.alert(
-          '❌ Login Failed', 
-          'Unable to sign in. Please check your internet connection and try again.',
+          'Wrong Email Or Password',
+          'Wrong email or password. Please check your details and try again.',
           [{ text: 'OK', style: 'default' }]
         );
       }

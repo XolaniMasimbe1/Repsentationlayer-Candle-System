@@ -33,5 +33,5 @@
       "last 1 safari version"
     ]
   },
-  "proxy": "http://192.168.14.13:8080"
+  "proxy": "http://10.113.207.179:8080"
 }

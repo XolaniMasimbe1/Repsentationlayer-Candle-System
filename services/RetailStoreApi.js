@@ -145,6 +145,8 @@ class RetailStoreApi {
   async update(retailStoreData) {
     try {
       const url = `${API_CONFIG.BASE_URL}/store/update`;
+      const token = await AsyncStorage.getItem('jwt_token');
+      console.log('jwt_token:', token);
       const auth = await getAuthHeader();
       const response = await fetch(url, {
         method: 'PUT',
@@ -168,6 +170,8 @@ class RetailStoreApi {
   async partialUpdate(storeId, updateData) {
     try {
       const url = `${API_CONFIG.BASE_URL}/store/update/${storeId}`;
+      const token = await AsyncStorage.getItem('jwt_token');
+      console.log('jwt_token:', token);
       const auth = await getAuthHeader();
       const response = await fetch(url, {
         method: 'PATCH',
@@ -238,7 +242,19 @@ class RetailStoreApi {
         throw new Error(errorData.message || 'Registration failed');
       }
       
-      return await response.json();
+      const result = await response.json();
+
+      // Auto-login after successful registration to obtain JWT
+      try {
+        await this.login({
+          email: storeData.storeEmail,
+          password: storeData.passwordHash
+        });
+      } catch (autoLoginErr) {
+        console.warn('Auto-login after register failed:', autoLoginErr);
+      }
+
+      return result;
     } catch (error) {
       console.error('RetailStore API Error - register:', error);
       throw new Error(error.message || 'Registration failed');
@@ -248,7 +264,7 @@ class RetailStoreApi {
   // Login retail store (JWT version)
   async login(loginData) {
     try {
-      console.log('Attempting JWT login at:', `${API_CONFIG.BASE_URL}/auth/login`);
+      console.log('Attempting JWT login at:', `${API_CONFIG.BASE_URL}/auth/store/login`);
       console.log('Login data:', loginData);
       
       // Convert to JWT format
@@ -257,7 +273,7 @@ class RetailStoreApi {
         password: loginData.passwordHash || loginData.password
       };
       
-      const response = await fetch(`${API_CONFIG.BASE_URL}/auth/login`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/auth/store/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -269,38 +285,38 @@ class RetailStoreApi {
       console.log('Login response headers:', Object.fromEntries(response.headers.entries()));
       
       if (!response.ok) {
-        let errorMessage = 'Login failed. Please try again.';
-        
+        let rawText = '';
+        let errMsg = '';
         try {
-          const errorData = await response.json();
-          console.error('Login error response:', errorData);
-          
-          // Handle specific error cases based on status and response
-          if (response.status === 403 && errorData.error && errorData.error.includes('blocked')) {
-            throw new Error('Account is blocked. Please contact administrator.');
-          } else if (response.status === 400 && errorData.error && errorData.error.includes('Invalid credentials')) {
-            throw new Error('Invalid credentials');
-          } else if (response.status === 404) {
-            throw new Error('Store not found. Please check your email address.');
-          } else if (response.status === 400) {
-            throw new Error('Invalid login data. Please check all fields.');
-          } else if (errorData.error) {
-            throw new Error(errorData.error);
-          } else {
-            throw new Error(`Login failed with status ${response.status}`);
+          rawText = await response.text();
+          try {
+            const errorData = JSON.parse(rawText);
+            errMsg = (errorData && (errorData.error || errorData.message)) || '';
+          } catch {
+            errMsg = rawText;
           }
-        } catch (parseError) {
-          // If JSON parsing fails, use status-based error handling
-          if (response.status === 403) {
-            throw new Error('Account is blocked. Please contact administrator.');
-          } else if (response.status === 400) {
-            throw new Error('Invalid credentials');
-          } else if (response.status === 404) {
-            throw new Error('Store not found. Please check your email address.');
-          } else {
-            throw new Error(`Login failed with status ${response.status}`);
-          }
+        } catch {
+          // ignore
         }
+
+        const errLower = (errMsg || '').toLowerCase();
+
+        // Specific mappings
+        if (response.status === 403 || errLower.includes('blocked')) {
+          throw new Error('Account is blocked. Please contact administrator.');
+        }
+        if (errLower.includes('invalid password') || errLower.includes('wrong password')) {
+          throw new Error('Incorrect password. Please check your password and try again');
+        }
+        if (response.status === 404 || errLower.includes('store not found') || errLower.includes('email not found') || errLower.includes('not found')) {
+          throw new Error('Email does not exist');
+        }
+        if (response.status === 400 || errLower.includes('invalid credentials') || errLower.includes('credentials')) {
+          throw new Error('Wrong email or password');
+        }
+
+        // Default
+        throw new Error('Login failed. Please check your email and password.');
       }
       
       // Check if response is JSON
@@ -313,6 +329,17 @@ class RetailStoreApi {
       
       const result = await response.json();
       console.log('Login successful:', result);
+
+      // Persist JWT for subsequent authorized requests
+      try {
+        const token = result.token || result.accessToken || '';
+        if (token) {
+          await AsyncStorage.setItem('jwt_token', token);
+        }
+      } catch (persistErr) {
+        console.warn('Failed to persist JWT token:', persistErr);
+      }
+
       return result;
     } catch (error) {
       console.error('RetailStore API Error - login:', error);
@@ -482,9 +509,20 @@ class RetailStoreApi {
         }
       }
       
+      // Success: parse result
       const result = await response.json();
       console.log('Registration successful:', result);
       
+      // Auto-login after successful registration to obtain JWT
+      try {
+        await this.login({
+          email: transformedData.storeEmail,
+          password: transformedData.passwordHash,
+        });
+      } catch (autoLoginErr) {
+        console.warn('Auto-login after createCompleteStore failed:', autoLoginErr);
+      }
+
       // Return enhanced result with display names
       return {
         ...result,
@@ -506,6 +544,8 @@ class RetailStoreApi {
       throw new Error(error.message || 'Failed to create complete store');
     }
   }
+
+  
 }
 
 export default new RetailStoreApi();
